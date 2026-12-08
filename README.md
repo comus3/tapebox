@@ -21,7 +21,9 @@ Live transcription, the text shows up while you talk (sped up 2.5x here, smalles
 
 ![live transcription: lines marked live appear during a two-person call, then the final transcript with Me and Call](docs/live.gif)
 
-`tapebox share`, one HTML file with the audio and the transcript, click a line to jump there:
+`tapebox share`, one HTML file with the audio and the transcript, click a line to jump there. It's light
+(about 17 MB for an hour of meeting), opens on any device with a browser (phone too), no app, no account,
+no internet needed. Just send the file:
 
 ![tapebox share: the page made from a recording, playing, the transcript line lighting up, a click on a later line jumping to it](docs/share.gif)
 
@@ -150,8 +152,9 @@ tapebox share "Recording 2026-12-08 14.00.00.flac"
 tapebox share REC --from 12:30 --to 18:00      # only a part
 ```
 
-- **`NAME.html`**: one file, audio inside, transcript that follows along, click a line to jump. Works offline
-  in any browser, just send the file.
+- **`NAME.html`**: one file, audio inside, transcript that follows along, click a line to jump. Light, about
+  17 MB for an hour, so it goes through mail, Slack, Teams, Drive, whatever. Opens offline in any browser, on a
+  laptop or a phone, nothing to install. Just send the file.
 - **`NAME.mp4`**: a video with the subtitles burned in, for chats. Needs ffmpeg. Discord's free limit is
   10 MB (about 20 min), so use `--from`/`--to` for long calls.
 - **`NAME.srt` / `NAME.vtt`**: plain subtitles.
