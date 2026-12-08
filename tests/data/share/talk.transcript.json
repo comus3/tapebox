@@ -1,0 +1,23 @@
+{"tapebox_transcript":1,
+"recording":"talk.opus",
+"seconds":19.500,
+"language":"en",
+"language_name":"English",
+"model":"fixture",
+"made":"2026-12-08 14:03",
+"dropped":0,
+"echoes":0,
+"speakers":[
+{"id":"alex","name":"Alex","source":"mic","seconds":5.00,"known":false},
+{"id":"sam","name":"Sam","source":"call","seconds":10.60,"known":false},
+{"id":"odd","name":"<script>alert(1)</script>","source":"other","seconds":1.50,"known":false}
+],
+"lines":[
+{"start":0.50,"end":2.00,"speaker":"alex","text":"Hello, this is a test."},
+{"start":2.20,"end":5.80,"speaker":"sam","text":"Ça va ? 日本語 and 🎙️ in one line."},
+{"start":6.00,"end":6.00,"speaker":"alex","text":"Zero length."},
+{"start":7.00,"end":14.00,"speaker":"sam","text":"So the plan is simple: we record every call, we write it down on this machine, and we share the page with the people who missed it."},
+{"start":14.50,"end":16.00,"speaker":"odd","text":"a </script><b>bold</b> & {\\an8} back\\slash"},
+{"start":16.50,"end":19.00,"speaker":"alex","text":"Bye."},
+{"start":25.00,"end":26.00,"speaker":"alex","text":"After the end."}
+]}

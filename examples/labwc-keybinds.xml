@@ -1,0 +1,5 @@
+<!-- a key that starts and stops a call recording, for labwc: paste inside <keyboard> in
+     ~/.config/labwc/rc.xml, then labwc --reconfigure. The notification says what happened. -->
+<keybind key="W-A-a">
+  <action name="Execute" command="tapebox toggle --notify" />
+</keybind>

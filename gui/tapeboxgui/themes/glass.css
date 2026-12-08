@@ -1,0 +1,733 @@
+/* Tapebox: dark glass, the terminal UI's look. A translucent dark violet window (the compositor shows
+   through), slightly lighter panels with a 1 px violet edge and rounded corners, violet group titles,
+   ghost buttons that glow under the pointer, monospace numbers; the meters, the mix and a recording's
+   picture use the five-stop gradient. Complete on its own (it is loaded above the desktop's GTK theme). */
+
+/* the palette (the terminal UI's), read by the drawn widgets too (theme.py) */
+@define-color tb_text #c8bee6;
+@define-color tb_dim #463c64;
+@define-color tb_accent #be78ff;
+@define-color tb_rec #ff4a36;
+@define-color tb_heard #6f8fc4;
+@define-color tb_grad0 #280a46;
+@define-color tb_grad1 #6e28c8;
+@define-color tb_grad2 #be46e6;
+@define-color tb_grad3 #ff6ec8;
+@define-color tb_grad4 #78dcff;
+@define-color tb_well rgba(8, 4, 16, 0.55);
+@define-color tb_well_shadow rgba(190, 120, 255, 0.20);
+@define-color tb_well_light rgba(190, 120, 255, 0.20);
+@define-color tb_midline rgba(190, 120, 255, 0.16);
+@define-color tb_muted #5a556e;
+@define-color tb_muted_off rgba(90, 85, 110, 0.20);
+@define-color tb_muted_mark #c8bee6;
+@define-color tb_clip #ff4a36;
+@define-color tb_reduction #f08c19;
+@define-color tb_head #ffffff;
+@define-color tb_quiet #8a80a8;
+@define-color tb_scale #9288b4;
+/* the cassette logo: the gradient (tb_logo0..4 left out: theme.py falls back to tb_grad0..4), its label's window */
+@define-color tb_logo_window #1e1432;
+@define-color tb_logo_light #ffffff;
+
+/* the window's own, derived */
+@define-color tb_bg rgba(14, 9, 24, 0.74);
+@define-color tb_panel rgba(46, 28, 76, 0.30);
+@define-color tb_edge rgba(190, 120, 255, 0.28);
+@define-color tb_edge_hot rgba(190, 120, 255, 0.62);
+@define-color tb_tint rgba(190, 120, 255, 0.10);
+@define-color tb_tint_hot rgba(190, 120, 255, 0.22);
+@define-color tb_second #8a80a8;
+@define-color tb_off #7d7399;   /* disabled text, placeholders: still readable (~3.7:1 on a panel) */
+@define-color tb_pop rgba(20, 12, 34, 0.96);
+
+window.tapebox {
+  background-color: @tb_bg;
+  color: @tb_text;
+  font-size: 10.5pt;
+}
+
+window.tapebox * {
+  transition: none;
+  animation: none;
+}
+
+window.tapebox label {
+  text-shadow: none;
+}
+
+window.tapebox .body {
+  padding: 12px 12px 0 12px;
+}
+
+/* the title bar GTK draws itself (where the compositor does not) */
+window.tapebox headerbar,
+window.tapebox .titlebar {
+  min-height: 30px;
+  background: rgba(14, 9, 24, 0.55);
+  border: none;
+  border-bottom: 1px solid @tb_edge;
+  box-shadow: none;
+  color: @tb_text;
+}
+
+window.tapebox headerbar .title {
+  color: @tb_accent;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+window.tapebox headerbar windowcontrols button {
+  min-width: 20px;
+  min-height: 20px;
+  padding: 2px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  color: @tb_second;
+}
+
+window.tapebox headerbar windowcontrols button:hover {
+  border-color: @tb_edge_hot;
+  color: @tb_text;
+}
+
+/* ---- groups: a lighter panel, a violet edge, the title small and spaced ----------------- */
+window.tapebox .group {
+  background-color: @tb_panel;
+  border: 1px solid @tb_edge;
+  border-radius: 8px;
+}
+
+window.tapebox .group .head {
+  padding: 7px 12px 0 12px;
+  color: @tb_accent;
+  font-size: 8.5pt;
+  font-weight: bold;
+  letter-spacing: 2px;
+  font-variant-caps: all-small-caps;
+}
+
+window.tapebox .group .inner {
+  padding: 8px 12px 12px 12px;
+}
+
+/* ---- the lamp: a round LED, red while recording, amber while paused ---------------------- */
+window.tapebox .lamp {
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 99px;
+  background-color: rgba(255, 74, 54, 0.10);
+  border: 1px solid rgba(255, 74, 54, 0.35);
+}
+
+window.tapebox .lamp.on {
+  background-color: @tb_rec;
+  border-color: #ff9a8a;
+  box-shadow: 0 0 10px rgba(255, 74, 54, 0.85);
+}
+
+window.tapebox .lamp.paused {
+  background-color: @tb_reduction;
+  border-color: #ffc070;
+  box-shadow: 0 0 8px rgba(240, 140, 25, 0.70);
+}
+
+/* ---- buttons: ghosts, a violet edge that glows under the pointer -------------------------- */
+window.tapebox button.ok,
+window.tapebox menubutton.pick > button,
+window.tapebox dropdown > button {
+  min-height: 0;
+  padding: 5px 14px;
+  border: 1px solid @tb_edge;
+  border-radius: 8px;
+  outline: none;
+  background: rgba(190, 120, 255, 0.05);
+  box-shadow: none;
+  color: @tb_text;
+  transition: box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+window.tapebox button.ok {
+  min-width: 90px;
+}
+
+window.tapebox button.ok:hover,
+window.tapebox menubutton.pick > button:hover,
+window.tapebox dropdown > button:hover {
+  border-color: @tb_edge_hot;
+  background: @tb_tint;
+  box-shadow: 0 0 10px rgba(190, 120, 255, 0.35);
+  color: #f1e8ff;
+}
+
+window.tapebox button.ok:active,
+window.tapebox menubutton.pick > button:active,
+window.tapebox menubutton.pick > button:checked,
+window.tapebox dropdown > button:checked {
+  background: @tb_tint_hot;
+  border-color: @tb_accent;
+}
+
+window.tapebox button.ok:disabled,
+window.tapebox menubutton.pick > button:disabled,
+window.tapebox dropdown > button:disabled {
+  border-color: rgba(190, 120, 255, 0.20);
+  background: none;
+  box-shadow: none;
+  color: @tb_off;
+}
+
+window.tapebox button.ok:focus-visible,
+window.tapebox dropdown > button:focus-visible,
+window.tapebox menubutton.pick > button:focus-visible {
+  border-color: @tb_accent;
+}
+
+window.tapebox button.ok.wide {
+  min-width: 0;
+}
+
+window.tapebox button.ok.small {
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 9.5pt;
+}
+
+/* Record: red-edged; lit red while a recording runs */
+window.tapebox button.ok.take {
+  font-weight: bold;
+  border-color: rgba(255, 74, 54, 0.55);
+  color: #ff8a78;
+}
+
+window.tapebox button.ok.take:hover {
+  border-color: @tb_rec;
+  background: rgba(255, 74, 54, 0.12);
+  box-shadow: 0 0 12px rgba(255, 74, 54, 0.45);
+  color: #ffd2cb;
+}
+
+window.tapebox button.ok.take.on,
+window.tapebox button.ok.take.on:disabled {
+  border-color: @tb_rec;
+  background: rgba(255, 74, 54, 0.30);
+  box-shadow: 0 0 14px rgba(255, 74, 54, 0.55);
+  color: #ffffff;
+}
+
+window.tapebox button.ok.take.paused,
+window.tapebox button.ok.take.paused:disabled {
+  border-color: rgba(240, 140, 25, 0.70);
+  background: rgba(240, 140, 25, 0.14);
+  color: #ffd29a;
+}
+
+window.tapebox button.ok.readout {
+  min-width: 58px;
+  padding: 3px 6px;
+  font-family: monospace;
+  font-feature-settings: "tnum";
+  background: rgba(8, 4, 16, 0.40);
+}
+
+window.tapebox button.ok.mute {
+  min-width: 58px;
+  padding: 3px 6px;
+}
+
+window.tapebox button.ok.mute:checked {
+  border-color: @tb_rec;
+  background: rgba(255, 74, 54, 0.32);
+  box-shadow: 0 0 10px rgba(255, 74, 54, 0.40);
+  color: #ffffff;
+}
+
+window.tapebox menubutton.pick > button {
+  padding: 3px 10px;
+  font-size: 9.5pt;
+}
+
+window.tapebox dropdown > button {
+  padding: 3px 8px;
+  font-size: 9.5pt;
+}
+
+/* ---- texts ---------------------------------------------------------------------------- */
+window.tapebox label.hint {
+  color: @tb_second;
+  font-size: 9.5pt;
+}
+
+window.tapebox label.strong {
+  font-weight: bold;
+  font-size: 11.5pt;
+  color: #e6dcff;
+}
+
+window.tapebox label.time {
+  font-family: monospace;
+  font-feature-settings: "tnum";
+  font-weight: bold;
+  font-size: 24pt;
+  min-width: 150px;
+  color: #e6dcff;
+  text-shadow: 0 0 12px rgba(190, 120, 255, 0.55);
+}
+
+window.tapebox label.mono,
+window.tapebox .statusbar .cell,
+window.tapebox .meter {
+  font-family: monospace;
+  font-feature-settings: "tnum";
+}
+
+window.tapebox label.mono {
+  font-size: 9.5pt;
+  color: @tb_second;
+}
+
+/* ---- the status bar ------------------------------------------------------------------- */
+window.tapebox .statusbar {
+  padding: 0 0 8px 0;
+}
+
+window.tapebox .statusbar .cell {
+  padding: 3px 10px;
+  min-height: 16px;
+  font-size: 9pt;
+  color: @tb_second;
+  border: 1px solid rgba(190, 120, 255, 0.14);
+  border-radius: 7px;
+  background-color: rgba(8, 4, 16, 0.30);
+}
+
+/* ---- check boxes, sliders, lists to pick from -------------------------------------------- */
+window.tapebox checkbutton {
+  min-height: 0;
+  padding: 1px 0;
+  color: @tb_text;
+}
+
+window.tapebox checkbutton check {
+  min-width: 12px;
+  min-height: 12px;
+  margin-right: 7px;
+  padding: 1px;
+  border: 1px solid @tb_edge_hot;
+  border-radius: 4px;
+  background: rgba(8, 4, 16, 0.40);
+  box-shadow: none;
+  color: #16091f;
+  -gtk-icon-source: none;
+}
+
+window.tapebox checkbutton check:checked {
+  background: @tb_accent;
+  border-color: @tb_accent;
+  box-shadow: 0 0 6px rgba(190, 120, 255, 0.55);
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+window.tapebox checkbutton:disabled {
+  color: @tb_off;
+}
+
+window.tapebox checkbutton:disabled check {
+  border-color: rgba(190, 120, 255, 0.18);
+}
+
+window.tapebox scale {
+  padding: 6px 0;
+}
+
+window.tapebox scale trough {
+  min-height: 4px;
+  border: none;
+  border-radius: 2px;
+  background-color: rgba(190, 120, 255, 0.16);
+  box-shadow: none;
+}
+
+window.tapebox scale highlight {
+  border-radius: 2px;
+  background-image: linear-gradient(to right, @tb_grad1, @tb_grad2, @tb_grad3);
+}
+
+window.tapebox scale slider {
+  min-width: 13px;
+  min-height: 13px;
+  margin: -5px;
+  border: 1px solid #ffffff;
+  border-radius: 99px;
+  background: #e6dcff;
+  box-shadow: 0 0 8px rgba(190, 120, 255, 0.65);
+}
+
+window.tapebox scale:disabled highlight {
+  background-image: none;
+  background-color: @tb_muted;
+}
+
+window.tapebox scale marks indicator {
+  min-height: 4px;
+  min-width: 1px;
+  background-color: @tb_dim;
+}
+
+/* a fader: an accent slot lit from below and a wide cap with a line across it */
+window.tapebox scale.fader {
+  padding: 8px 4px;
+  min-height: 190px;
+}
+
+window.tapebox scale.fader trough {
+  min-width: 4px;
+  min-height: 0;
+  border-radius: 2px;
+  background-color: rgba(190, 120, 255, 0.14);
+}
+
+window.tapebox scale.fader highlight {
+  border-radius: 2px;
+  background-image: linear-gradient(to top, @tb_grad1, @tb_grad2, @tb_grad3);
+}
+
+window.tapebox scale.fader slider {
+  min-width: 26px;
+  min-height: 12px;
+  margin: 0 -11px;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  background-color: #e6dcff;
+  background-image: linear-gradient(transparent 0, transparent 42%, @tb_grad1 43%, @tb_grad1 57%, transparent 58%);
+  box-shadow: 0 0 10px rgba(190, 120, 255, 0.60);
+}
+
+window.tapebox scale.fader:disabled slider {
+  background-image: none;
+  box-shadow: none;
+}
+
+window.tapebox scale.fader:disabled highlight {
+  background-image: none;
+  background-color: @tb_muted;
+}
+
+window.tapebox scale.fader marks {
+  color: @tb_second;
+  font-family: monospace;
+  font-size: 7.5pt;
+}
+
+/* the marks are numbers alone: a tick before "-12" reads as "--12" */
+window.tapebox scale.fader marks indicator {
+  min-width: 3px;
+  min-height: 1px;
+  background-color: transparent;
+}
+
+/* ---- popovers and their lists ----------------------------------------------------------- */
+window.tapebox popover > contents {
+  padding: 4px;
+  background-color: @tb_pop;
+  border: 1px solid @tb_edge_hot;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: @tb_text;
+}
+
+window.tapebox popover > arrow {
+  background-color: @tb_pop;
+  border: 1px solid @tb_edge_hot;
+}
+
+window.tapebox popover listview {
+  background: none;
+  color: @tb_text;
+}
+
+window.tapebox popover listview row {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: @tb_text;
+}
+
+window.tapebox popover listview row:hover {
+  background-color: @tb_tint;
+}
+
+window.tapebox popover listview row:selected {
+  background-color: @tb_tint_hot;
+  color: #ffffff;
+}
+
+window.tapebox popover .menu {
+  padding: 8px 10px;
+}
+
+window.tapebox popover .menu label.strong {
+  font-size: 11.5pt;
+}
+
+window.tapebox popover separator {
+  min-height: 1px;
+  margin: 4px 0;
+  background-color: @tb_edge;
+}
+
+/* ---- wells: a darker sunken glass (the lists, the pictures) ---------------------------- */
+window.tapebox frame.well {
+  padding: 3px;
+  border: 1px solid rgba(190, 120, 255, 0.20);
+  border-radius: 8px;
+  background-color: rgba(8, 4, 16, 0.35);
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+window.tapebox frame.well > border {
+  border: none;
+}
+
+window.tapebox frame.well.dark {
+  background-color: rgba(6, 3, 12, 0.55);
+}
+
+window.tapebox frame.well > *,
+window.tapebox frame.well viewport,
+window.tapebox frame.well scrolledwindow {
+  background: none;
+}
+
+window.tapebox entry {
+  min-height: 0;
+  padding: 5px 9px;
+  border: 1px solid @tb_edge;
+  border-radius: 8px;
+  outline: none;
+  background: rgba(8, 4, 16, 0.40);
+  box-shadow: none;
+  color: @tb_text;
+  caret-color: @tb_accent;
+}
+
+window.tapebox entry:focus-within {
+  border-color: @tb_accent;
+  box-shadow: 0 0 8px rgba(190, 120, 255, 0.40);
+}
+
+window.tapebox entry:disabled {
+  border-color: rgba(190, 120, 255, 0.20);
+  color: @tb_off;
+}
+
+window.tapebox entry > text {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+window.tapebox entry > text > selection {
+  background-color: rgba(190, 120, 255, 0.45);
+  color: #ffffff;
+}
+
+window.tapebox entry > text > placeholder {
+  color: @tb_off;
+}
+
+/* ---- the mixer: the last strip (what goes into the file) set apart --------------------- */
+window.tapebox .strip {
+  padding: 2px 6px;
+}
+
+window.tapebox .strip.master {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid @tb_edge;
+}
+
+window.tapebox .strip label.strong {
+  color: @tb_accent;
+  font-size: 9pt;
+  letter-spacing: 1px;
+}
+
+window.tapebox .strip label.note {
+  min-height: 32px;
+}
+
+/* ---- the lists (recordings, transcript): a violet tint for the selection ---------------- */
+window.tapebox list.recs {
+  background: none;
+  color: @tb_text;
+}
+
+window.tapebox list.recs row {
+  padding: 4px 8px;
+  border-radius: 6px;
+  outline: none;
+  background: none;
+}
+
+window.tapebox list.recs row:hover {
+  background-color: rgba(190, 120, 255, 0.07);
+}
+
+window.tapebox list.recs row:selected {
+  background-color: @tb_tint_hot;
+  box-shadow: inset 2px 0 @tb_accent;
+  color: #ffffff;
+}
+
+window.tapebox list.recs row:focus-visible {
+  outline: 1px solid @tb_edge_hot;
+  outline-offset: -1px;
+}
+
+window.tapebox list.recs .sub {
+  color: @tb_second;
+  font-size: 9pt;
+}
+
+window.tapebox list.recs row:selected .sub {
+  color: #d8ccff;
+}
+
+window.tapebox list.recs label.empty {
+  margin: 60px 8px;
+  color: @tb_second;
+  font-style: italic;
+}
+
+/* ---- thin scroll bars -------------------------------------------------------------------- */
+window.tapebox scrollbar {
+  background: none;
+  border: none;
+}
+
+window.tapebox scrollbar slider {
+  min-width: 4px;
+  min-height: 4px;
+  margin: 2px;
+  border: none;
+  border-radius: 99px;
+  background-color: rgba(190, 120, 255, 0.35);
+}
+
+window.tapebox scrollbar slider:hover {
+  background-color: rgba(190, 120, 255, 0.60);
+}
+
+window.tapebox tooltip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid @tb_edge_hot;
+  background-color: @tb_pop;
+  color: @tb_text;
+  box-shadow: none;
+}
+
+window.tapebox tooltip label {
+  color: @tb_text;
+  font-size: 9.5pt;
+}
+
+/* ---- the spinning cassette, the resource panel ------------------------------------------- */
+window.tapebox .logo {
+  min-width: 150px;
+  min-height: 124px;
+}
+
+window.tapebox .resources label.name {
+  color: @tb_accent;
+  font-size: 9pt;
+  font-weight: bold;
+}
+
+window.tapebox .resources label.num {
+  font-family: monospace;
+  font-feature-settings: "tnum";
+  font-size: 9pt;
+  color: @tb_text;
+}
+
+window.tapebox .resources label.num.dim {
+  color: @tb_second;
+}
+
+window.tapebox .resources label.num.bad {
+  color: @tb_rec;
+  font-weight: bold;
+}
+
+/* a message that says something went wrong (the status bar's own colour would hide it) */
+window.tapebox .statusbar .cell.warn {
+  color: @tb_rec;
+}
+
+/* the transcript's title while it shows what is said so far: "live" */
+window.tapebox .group .head.badge {
+  color: @tb_rec;
+}
+
+/* the deaf-microphone warning under the buttons */
+window.tapebox label.warn {
+  color: @tb_rec;
+  font-weight: bold;
+}
+
+/* the microphone control draws its own arrow in its text: the list's one would be a second */
+window.tapebox dropdown.micpick arrow {
+  min-width: 0;
+  min-height: 0;
+  opacity: 0;
+  -gtk-icon-size: 0;
+}
+
+/* ---- the layouts: one column has pages behind a switcher; a narrow column (one, or two in a narrow tile) less padding ---- */
+window.tapebox.narrow .body {
+  padding: 8px 8px 0 8px;
+}
+
+window.tapebox stackswitcher.pages > button {
+  min-height: 0;
+  min-width: 0;
+  padding: 4px 12px;
+  border: 1px solid @tb_edge;
+  border-radius: 0;
+  outline: none;
+  background: rgba(190, 120, 255, 0.05);
+  box-shadow: none;
+  color: @tb_second;
+  font-size: 9.5pt;
+}
+
+window.tapebox stackswitcher.pages > button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+window.tapebox stackswitcher.pages > button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+window.tapebox stackswitcher.pages > button:hover {
+  border-color: @tb_edge_hot;
+  background: @tb_tint;
+  color: @tb_text;
+}
+
+window.tapebox stackswitcher.pages > button:checked {
+  border-color: @tb_accent;
+  background: @tb_tint_hot;
+  box-shadow: 0 0 10px rgba(190, 120, 255, 0.30);
+  color: #f1e8ff;
+}
+
+/* the big mix's lanes (three columns): their names like the strips' */
+window.tapebox label.strong.lane {
+  color: @tb_accent;
+  font-size: 9pt;
+  letter-spacing: 1px;
+}

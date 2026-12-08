@@ -1,0 +1,31 @@
+{"tapebox_transcript":1,
+"recording":"demo.opus",
+"seconds":61.000,
+"language":"en",
+"language_name":"English",
+"model":"fixture",
+"made":"2026-12-08 10:30",
+"dropped":0,
+"echoes":0,
+"speakers":[
+{"id":"maya","name":"Maya","source":"mic","seconds":21.00,"known":false},
+{"id":"daniel","name":"Daniel","source":"call","seconds":15.40,"known":false},
+{"id":"priya","name":"Priya","source":"call","seconds":11.80,"known":false},
+{"id":"tom","name":"Tom","source":"call","seconds":9.10,"known":false}
+],
+"lines":[
+{"start":0.40,"end":4.60,"speaker":"maya","text":"Okay, I think everyone's here. Thanks for joining on short notice."},
+{"start":5.00,"end":9.80,"speaker":"daniel","text":"No problem. I only have about twenty minutes, so let's start with the release."},
+{"start":10.20,"end":16.90,"speaker":"maya","text":"Sure. The build from last night passed every test, and the installer works on both machines."},
+{"start":15.80,"end":17.20,"speaker":"tom","text":"Nice, that's a first."},
+{"start":17.60,"end":23.40,"speaker":"priya","text":"I tried it on the old laptop this morning. Recording, transcribing, all of it worked offline."},
+{"start":23.80,"end":28.10,"speaker":"daniel","text":"What about the sharing page? Did anyone open it on a phone?"},
+{"start":28.50,"end":34.90,"speaker":"tom","text":"I did, on mine. The transcript follows the voice, and you can tap a line to jump there."},
+{"start":35.30,"end":38.40,"speaker":"priya","text":"Search works too, even when you forget the accents."},
+{"start":38.80,"end":44.60,"speaker":"maya","text":"Great. Then the only open point is the video, for chats that don't play audio files."},
+{"start":45.00,"end":50.20,"speaker":"daniel","text":"Let's ship the page and the subtitles now, and the video next week."},
+{"start":49.60,"end":50.90,"speaker":"tom","text":"Agreed."},
+{"start":51.30,"end":55.60,"speaker":"maya","text":"Perfect. I'll write the release notes tonight and send them round."},
+{"start":56.00,"end":58.90,"speaker":"priya","text":"Thanks, everyone. Talk to you on Friday."},
+{"start":59.20,"end":60.30,"speaker":"daniel","text":"Bye!"}
+]}

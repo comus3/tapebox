@@ -1,0 +1,36 @@
+#!/bin/sh
+# tapebox-gui: Tapebox's graphical window (GTK 4 through PyGObject), also `tapebox gui`, and what a bare
+# `tapebox` opens from a desktop. The window is the Python package tapeboxgui, installed beside the programs:
+# PREFIX/lib/tapebox/gui for `make install` (this file in PREFIX/bin), or DEST/gui for `make install-flat`
+# (this file in DEST). Arguments go to the window: --theme glass|ice|FILE.css, --help.
+here=$(dirname "$(readlink -f "$0")")
+for gui in "$here/gui" "$here/../lib/tapebox/gui"; do
+    [ -f "$gui/tapeboxgui/__main__.py" ] && break
+done
+# a message nobody sees is no message: with a terminal it goes there, from a launcher or a key bind to a
+# desktop notification when notify-send exists (and to stderr always)
+fail() {
+    echo "tapebox-gui: $1" >&2
+    if ! { [ -t 2 ] || [ -t 1 ]; } && command -v notify-send >/dev/null 2>&1; then
+        notify-send -a Tapebox "Tapebox" "$1" >/dev/null 2>&1 || true
+    fi
+    exit 1
+}
+case " $* " in
+    *" --help "* | *" -h "*)
+        echo "usage: tapebox gui [--theme glass|ice|FILE.css]"; exit 0 ;;
+esac
+if [ ! -f "$gui/tapeboxgui/__main__.py" ]; then
+    fail "the window's files are not installed (looked in $here/gui and $here/../lib/tapebox/gui)"
+fi
+if ! python3 -c 'import gi; gi.require_version("Gtk", "4.0")' 2>/dev/null; then
+    fail "the window needs Python 3 with PyGObject and GTK 4 (python-gobject and gtk4); tapebox ui works without"
+fi
+# the tapebox program beside this launcher first (install-flat leaves it off PATH), then PATH
+if [ -z "${TAPEBOX_GUI_BIN:-}" ] && [ -x "$here/tapebox" ]; then
+    TAPEBOX_GUI_BIN="$here/tapebox"
+    export TAPEBOX_GUI_BIN
+fi
+# the window's own programs (folders, transcripts opened) are started without this path (tapeboxgui/spawn.py)
+export PYTHONPATH="$gui${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m tapeboxgui "$@"

@@ -1,0 +1,6 @@
+# pw_context_new() loads the PipeWire modules named in the config (dlopen); the module code allocates through
+# pw_context_load_module() and libpipewire keeps those blocks reachable only from its own, already unloaded,
+# modules, so LeakSanitizer calls them lost at exit. Every stack ends in libpipewire or in an unloaded module
+# (checked: all 7 reports of a playing tapebox-ui have pw_context_load_module and no frame of ours but the caller).
+# Our own leaks have no such frame and are still reported.
+leak:pw_context_load_module

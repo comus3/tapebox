@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tapebox
+GenericName=Call Recorder
+Comment=Record a call: your microphone, the call and the other sounds, through a mixer
+Keywords=record;recorder;call;audio;sound;voice;microphone;mixer;tape;meeting;
+Exec=tapebox gui
+Icon=io.github.comus3.Tapebox
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;
+StartupWMClass=io.github.comus3.Tapebox

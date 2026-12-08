@@ -1,0 +1,10 @@
+# Tooling configuration only (the window is run from this directory, not built as a wheel):
+#   mypy tapeboxgui   and   ruff check .
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+
+[tool.ruff]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]

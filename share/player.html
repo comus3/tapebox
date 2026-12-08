@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<meta name="generator" content="Tapebox">
+<title>{{tb:title}}</title>
+<style>{{tb:css}}</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<main class="app">
+  <header class="card head">
+    <div class="brand"><span class="rec" aria-hidden="true"></span>Tapebox recording</div>
+    <h1>{{tb:title}}</h1>
+    <p class="meta" id="meta"></p>
+  </header>
+
+  <section class="card player" aria-label="Player">
+    <div class="wave-wrap" id="wave">{{tb:wave}}<div class="cursor" id="cursor" aria-hidden="true"></div></div>
+    <div class="controls">
+      <button type="button" class="play" id="play" aria-label="Play">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>
+      </button>
+      <div class="track">
+        <input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label="Seek">
+        <div class="time"><span id="time">0:00 / 0:00</span><span class="who" id="who"></span></div>
+      </div>
+    </div>
+    <p class="warn" id="nocodec" hidden>This browser cannot play the audio in this page (<span id="format"></span>). Another browser can: a recent Chrome, Edge, Firefox or Safari.</p>
+    <audio id="audio" preload="auto" data-mime="{{tb:mime}}"></audio>
+  </section>
+
+  <section class="card transcript" id="tcard" aria-label="Transcript" hidden>
+    <div class="tbar">
+      <div class="legend" id="legend"></div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+        <input type="search" id="q" placeholder="Search the transcript" aria-label="Search the transcript" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <ol class="lines" id="lines"></ol>
+  </section>
+  <p class="card none" id="none" hidden>This recording has no transcript.</p>
+
+  <footer class="foot">
+    <span class="keys"><kbd>Space</kbd> play <kbd>&larr;</kbd><kbd>&rarr;</kbd> 5 s <kbd>/</kbd> search</span>
+    <span>Made with <a href="https://github.com/comus3/tapebox">Tapebox</a></span>
+  </footer>
+</main>
+<script type="application/json" id="tb-data">{{tb:data}}</script>
+<script type="application/octet-stream" id="tb-audio">{{tb:audio}}</script>
+<script>{{tb:js}}</script>
+</body>
+</html>

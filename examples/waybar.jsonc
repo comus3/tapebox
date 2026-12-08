@@ -1,0 +1,18 @@
+// A Waybar module for tapebox: merge into your waybar config and add "custom/tapebox" to a modules list.
+// `tapebox bar` prints one JSON line per change (class: idle, recording, paused, error).
+// Style it in style.css, for instance:
+//   #custom-tapebox.idle { opacity: 0.5; }
+//   #custom-tapebox.recording { color: #ff4a36; }
+//   #custom-tapebox.paused { color: #f0a020; }
+//   #custom-tapebox.error { color: #ff5a4a; }
+{
+    "custom/tapebox": {
+        "exec": "tapebox bar",
+        "return-type": "json",
+        "format": "{text}",
+        "escape": true,
+        "tooltip": true,
+        "on-click": "tapebox toggle --notify",
+        "on-click-middle": "tapebox toggle --notify"
+    }
+}

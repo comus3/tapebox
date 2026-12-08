@@ -1,0 +1,31 @@
+1
+00:00:00,500 --> 00:00:02,000
+Alex: Hello, this is a test.
+
+2
+00:00:02,200 --> 00:00:05,800
+Sam: Ça va ? 日本語 and 🎙️ in one line.
+
+3
+00:00:06,000 --> 00:00:07,000
+Alex: Zero length.
+
+4
+00:00:07,000 --> 00:00:10,842
+Sam: So the plan is simple: we record
+every call, we write it down on this
+
+5
+00:00:10,842 --> 00:00:14,000
+machine, and we share the page with the
+people who missed it.
+
+6
+00:00:14,500 --> 00:00:16,000
+‹script›alert(1)‹/script›: a
+‹/script›‹b›bold‹/b› & ｛\an8｝ back\slash
+
+7
+00:00:16,500 --> 00:00:19,000
+Alex: Bye.
+

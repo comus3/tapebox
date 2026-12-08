@@ -1,0 +1,35 @@
+# Maintainer: comus3 <120224883+comus3@users.noreply.github.com>
+pkgname=tapebox
+pkgver=0.4.0
+pkgrel=1
+pkgdesc="Audio recorder for calls on PipeWire: microphone, call and other sounds on a mixer, local transcription with speakers"
+arch=('x86_64')
+url="https://github.com/comus3/tapebox"
+license=('GPL-3.0-or-later')
+depends=('libpipewire' 'libsndfile' 'whisper-cpp' 'libsamplerate' 'onnxruntime-cpu')
+optdepends=('libnotify: desktop notifications (--notify)'
+            'glib2: gio trash (deleting from tapebox ui)'
+            'xdg-utils: xdg-open (open the folder from tapebox ui)'
+            'wl-clipboard: wl-copy (copy a transcript from tapebox ui)'
+            'curl: tapebox-models (the speech models, 1.7 GB, fetched once)'
+            'ffmpeg: tapebox share --video (an MP4 for chats)'
+            'python-gobject: graphical window (tapebox gui)'
+            'gtk4: graphical window (tapebox gui)'
+            'gst-plugins-base: playback in the graphical window'
+            'gst-plugins-good: playback in the graphical window kept out of new recordings')
+makedepends=('git' 'whisper-cpp' 'libsamplerate' 'onnxruntime-cpu')
+checkdepends=('pipewire' 'python')
+source=("git+https://github.com/comus3/tapebox.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+build() {
+  make -C "$pkgname" BUILD="$srcdir/build"
+}
+
+check() {
+  make -C "$pkgname" BUILD="$srcdir/build" check
+}
+
+package() {
+  make -C "$pkgname" BUILD="$srcdir/build" PREFIX=/usr DESTDIR="$pkgdir" install
+}
