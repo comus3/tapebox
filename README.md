@@ -1,5 +1,7 @@
 # tapebox
 
+[![build and test](https://github.com/comus3/tapebox/actions/workflows/ci.yml/badge.svg)](https://github.com/comus3/tapebox/actions/workflows/ci.yml)
+
 Record a call on Linux, then send everyone a single HTML file with the audio and a transcript that
 says who said what. They open it, click any line, and hear that moment of the call.
 
