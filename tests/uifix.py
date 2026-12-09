@@ -35,7 +35,7 @@ for v in ("PIPEWIRE_REMOTE", "PIPEWIRE_CONFIG_DIR", "PIPEWIRE_CONFIG_NAME", "DBU
     env.pop(v, None)
 # a tapebox of our own that logs the "peaks" questions, and stand-ins for xdg-open and wl-copy
 STUB = f"{T}/bin/tapebox"
-open(STUB, "w").write(f'#!/bin/sh\n[ "$1" = peaks ] && echo "$2" >> {T}/peaks.log\nexec {BIN}/tapebox "$@"\n')
+open(STUB, "w").write(f'#!/bin/sh\n[ "$1" = peaks ] && echo "$2" >> {T}/peaks.log\n[ "$1" = transcribe ] && echo "$2" >> {T}/transcribe.log\nexec {BIN}/tapebox "$@"\n')
 open(f"{T}/bin/xdg-open", "w").write(f'#!/bin/sh\necho start >> {T}/open.log\nsleep 1\necho done >> {T}/open.log\n')
 open(f"{T}/bin/wl-copy", "w").write("#!/bin/sh\nexit 1\n")
 for f in ("tapebox", "xdg-open", "wl-copy"):
@@ -672,6 +672,52 @@ try:
             break
         ui.send("\x1b[A", 0.2)
     check("L3 the recording being made selected again: live", ui.wait("\u25cf live", 3) and ui.has("hello from the live pass"), ui.last[-600:])
+    # ---- L5: the recording being made has a row of its own (it is not a file in the folder yet)
+    def transcribe_calls():
+        return open(f"{T}/transcribe.log").read().split("\n")[:-1] if os.path.exists(f"{T}/transcribe.log") else []
+    check("L5 the list has a row for the recording being made", ui.has("* Recording now") and ui.has("\u25b8 * Recording now"), ui.last[-900:])
+    # a click on an old recording shows its transcript; a click on the live row brings the live view back
+    pos = ui.find("older")
+    check("L5 the older recording has a row", pos is not None and not ui.has("the older words"))
+    if pos:
+        ui.click(pos[0] + 1, pos[1])
+    check("L5 clicking an old recording shows its own transcript", ui.wait("the older words", 3) and not ui.has("\u25cf live"), ui.last[-600:])
+    pos = ui.find("* Recording now")
+    check("L5 the live row is still there", pos is not None)
+    if pos:
+        ui.click(pos[0] + 3, pos[1])
+    check("L5 clicking the live row shows the live view again", ui.wait("\u25cf live", 3) and ui.has("hello from the live pass") and ui.has("\u25b8 * Recording now"), ui.last[-600:])
+    # Down leaves the live row for the newest file, Up comes back
+    ui.send("\x1b[B", 0.4)
+    check("L5 Down leaves the live row", not ui.has("\u25cf live") and not ui.has("\u25b8 * Recording now"), ui.last[-400:])
+    ui.send("\x1b[A", 0.4)
+    check("L5 Up comes back to it", ui.has("\u25cf live") and ui.has("\u25b8 * Recording now"))
+    # t on the live row never touches another recording: it makes sure this one is written down when it ends
+    was_on = status().get("transcribe") is True
+    n0 = len(transcribe_calls())
+    ui.send("t", 0.8)
+    check("L5 t on the live row writes nothing else down", len(transcribe_calls()) == n0 and not ui.has("Writing down"), (transcribe_calls(), ui.footer()))
+    check("L5 t on the live row says what happens", ("written down when you stop" in ui.footer()) or ("No live text" in ui.footer()) or ("Live text is being" in ui.footer()), ui.footer())
+    check("L5 and the engine will write it down at the end", until(lambda: status().get("transcribe") is True, 3), status())
+    check("L5 the live view is still shown", ui.has("\u25cf live") and ui.has("\u25b8 * Recording now"))
+    ui.send("t", 0.8)
+    check("L5 t again: still nothing started on another recording", len(transcribe_calls()) == n0 and "stop" in ui.footer(), (transcribe_calls(), ui.footer()))
+    tb("set", "transcribe", "off")
+    # t on an old recording that has a transcript asks first
+    pos = ui.find("older")
+    if pos:
+        ui.click(pos[0] + 1, pos[1])
+    check("L5 an old recording with a transcript", ui.wait("the older words", 3))
+    ui.send("t", 0.5)
+    check("L5 t asks before writing it down again", ui.has("Write \"older\" down again?") and ui.has("The current transcript and the names you gave are replaced.") and len(transcribe_calls()) == n0, ui.last[-700:])
+    ui.esc()
+    check("L5 Esc cancels: nothing started", not ui.has("down again?") and len(transcribe_calls()) == n0)
+    ui.send("t", 0.5)
+    ui.send("y", 1.0)
+    check("L5 y confirms: that recording is written down", not ui.has("down again?") and transcribe_calls()[n0:] == [f"{rec}/older.flac"], transcribe_calls())
+    pos = ui.find("* Recording now")
+    if pos:
+        ui.click(pos[0] + 3, pos[1])
     ui.send("r")
     check("L1 stopped", until(lambda: status().get("state") == "idle", 6))
     check("L1 nobody writes it down: the badge goes", ui.gone("\u25cf live", 6))

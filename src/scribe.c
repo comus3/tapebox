@@ -23,6 +23,7 @@
 #include "audio.h"
 #include "cluster.h"
 #include "conf.h"
+#include "gaps.h"
 #include "known.h"
 #include "paths.h"
 #include "scribe_int.h"
@@ -491,9 +492,7 @@ static bool add_piece(heard *h, const char *piece, double start, double end)
 }
 
 /* a stretch of time (seconds into the block) */
-typedef struct {
-    double start, end;
-} stretch;
+typedef tb_stretch stretch;
 
 /* how a word ends: 2 a sentence (. ? ! and the like), 1 a clause (, ; :), 0 neither */
 static int stop_after(const char *text)
@@ -831,6 +830,112 @@ static bool recognise(job *j, const float *block, size_t n)
     return !tbs_stop_asked;
 }
 
+/* The voices of the speech, then the sentences of what the recogniser found in the block that starts
+ * `at` seconds into the source (spoken: where somebody speaks; it is filled in place). *islands: the
+ * speech with the short silences filled in, for the caller to free. */
+static bool absorb(job *j, source *s, const float *block, size_t n, double at, bool voices, stretch *spoken, size_t nspeech,
+                   stretch **islands, size_t *nislands)
+{
+    bool ok = true;
+#ifdef TB_HAVE_VOICE
+    if (voices && !j->voice_broken) {
+        /* each stretch of speech, read by the speaker model */
+        size_t n_stretches = fill_gaps(spoken, nspeech, STRETCH_GAP);
+        for (size_t i = 0; i < n_stretches && ok; i++) ok = hear_stretch(j, s, block, n, at, spoken[i].start, spoken[i].end);
+        nspeech = n_stretches;
+    }
+#else
+    (void)block;
+    (void)n;
+    (void)voices;
+#endif
+    if (!ok) return false;
+    *islands = malloc((nspeech + 1) * sizeof **islands);
+    if (!*islands) return false;
+    for (size_t i = 0; i < nspeech; i++) (*islands)[i] = spoken[i];
+    *nislands = fill_gaps(*islands, nspeech, LONG_GAP);
+    return keep_sentences(j, s, at, *islands, *nislands);
+}
+
+static int by_start(const void *a, const void *b)
+{
+    double x = ((const stretch *)a)->start, y = ((const stretch *)b)->start;
+    return x < y ? -1 : x > y;
+}
+
+static int said_by_start(const void *a, const void *b)
+{
+    double x = ((const heard *)a)->start, y = ((const heard *)b)->start;
+    return x < y ? -1 : x > y;
+}
+
+/* Whisper can skip speech it was shown to be there (the voice detector found it) and say nothing about
+ * it, most of all sparse, noisy speech after the style prompt (see style_for). Every stretch of
+ * speech of TB_GAP_MIN seconds or more that no sentence of the block (s->said from `first` on) covers
+ * is listened to again on its own, without the style (the words to expect stay), once: what it finds
+ * goes in at the right time, its voices read as for the rest. Nothing that falls inside what was
+ * covered is kept. */
+static bool look_again(job *j, source *s, const float *block, size_t n, double at, size_t first, const stretch *islands,
+                       size_t nislands, bool voices)
+{
+    size_t ncovered = s->nsaid - first;
+    stretch *covered = malloc((ncovered + 1) * sizeof *covered);
+    stretch *gaps = malloc((nislands + ncovered + 1) * sizeof *gaps);
+    if (!covered || !gaps) {
+        free(covered);
+        free(gaps);
+        tbs_fail(j, "out of memory");
+        return false;
+    }
+    for (size_t i = 0; i < ncovered; i++)
+        covered[i] = (stretch){.start = s->said[first + i].start - at, .end = s->said[first + i].end - at};
+    qsort(covered, ncovered, sizeof *covered, by_start);
+    size_t ngaps = tb_gaps_missed(islands, nislands, covered, ncovered, TB_GAP_MIN, gaps, nislands + ncovered + 1);
+    bool ok = true, failed_already = false;
+    const char *style = j->style;
+    j->style = NULL;
+    for (size_t g = 0; g < ngaps && ok && !tbs_stop_asked; g++) {
+        size_t a = (size_t)(gaps[g].start * TB_AUDIO_RATE), b = (size_t)(gaps[g].end * TB_AUDIO_RATE);
+        if (b > n) b = n;
+        if (a >= b) continue;
+        double from = (double)a / TB_AUDIO_RATE;
+        j->block_at = at + from;
+        j->block_len = (double)(b - a) / TB_AUDIO_RATE;
+        event(j, "{\"ev\":\"again\",\"source\":\"%s\"}", src_key[s->kind]);
+        if (!recognise(j, block + a, b - a)) {
+            ok = false;
+            failed_already = true;
+            break;
+        }
+        double seen = 0.0;
+        size_t nspoken = 0;
+        stretch *spoken = read_speech(j, &nspoken, &seen);
+        if (spoken && nspoken == 0) spoken[nspoken++] = (stretch){.start = 0.0, .end = j->block_len}; /* the detector found nothing in the piece: all of it */
+        size_t before = s->nsaid;
+        stretch *inner = NULL;
+        size_t ninner = 0;
+        ok = spoken != NULL && absorb(j, s, block + a, b - a, at + from, voices, spoken, nspoken, &inner, &ninner);
+        free(spoken);
+        free(inner);
+        /* a sentence said in what was covered already is the same words twice */
+        size_t kept = before;
+        for (size_t i = before; i < s->nsaid; i++) {
+            double mid = (s->said[i].start + s->said[i].end) / 2.0 - at;
+            bool twice = false;
+            for (size_t k = 0; k < ncovered && !twice; k++) twice = mid > covered[k].start && mid < covered[k].end;
+            if (twice) tbs_free_heard(&s->said[i]);
+            else s->said[kept++] = s->said[i];
+        }
+        s->nsaid = kept;
+    }
+    j->style = style;
+    free(covered);
+    free(gaps);
+    if (ok && ngaps > 0) qsort(s->said + first, s->nsaid - first, sizeof *s->said, said_by_start);
+    if (!ok && !tbs_stop_asked && !failed_already) tbs_fail(j, "out of memory");
+    return ok;
+}
+
 /* One block of a source through the recogniser. */
 bool tbs_transcribe_block(job *j, source *s, const float *block, size_t n, double at)
 {
@@ -858,17 +963,13 @@ bool tbs_transcribe_block(job *j, source *s, const float *block, size_t n, doubl
     stretch *spoken = read_speech(j, &nspeech, &speech);
     bool ok = spoken != NULL;
     s->speech += speech;
-#ifdef TB_HAVE_VOICE
-    if (ok && voices && !j->voice_broken) {
-        /* each stretch of speech, read by the speaker model */
-        size_t n_stretches = fill_gaps(spoken, nspeech, STRETCH_GAP);
-        for (size_t i = 0; i < n_stretches && ok; i++) ok = hear_stretch(j, s, block, n, at, spoken[i].start, spoken[i].end);
-        nspeech = n_stretches;
-    }
-#endif
-    if (ok) ok = keep_sentences(j, s, at, spoken, fill_gaps(spoken, nspeech, LONG_GAP));
+    size_t first = s->nsaid;
+    size_t nislands = 0;
+    stretch *islands = NULL;
+    if (ok) ok = absorb(j, s, block, n, at, voices, spoken, nspeech, &islands, &nislands);
     free(spoken);
     if (!ok) {
+        free(islands);
         if (!tbs_stop_asked) tbs_fail(j, "out of memory");
         return false;
     }
@@ -889,7 +990,10 @@ bool tbs_transcribe_block(job *j, source *s, const float *block, size_t n, doubl
             if (j->run_speech >= LANGUAGE_SPEECH) tb_copy(j->fixed, sizeof j->fixed, code);
         }
     }
-    return true;
+    /* the live follower's chunks are short and its words are redone by the final pass: no second look there */
+    bool again = j->follow || look_again(j, s, block, n, at, first, islands, nislands, voices);
+    free(islands);
+    return again;
 }
 
 /* A whole source, block after block. */

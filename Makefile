@@ -31,11 +31,11 @@ UI_MODULES := term tinput tty kids uilink conn util conf jread uimodel recs tran
 PLAY_MODULES := util ring play
 # tapebox-ui: the UI's modules, the player's and the program's own files
 UIAPP_MODULES := $(UI_MODULES) paths ring play ui uiact uirecs
-SCRIBE_MODULES := util conf paths conn audio jread transcript cluster known chunk $(if $(VOICE),fbank voice)
+SCRIBE_MODULES := util conf paths conn audio jread transcript cluster known chunk gaps $(if $(VOICE),fbank voice)
 PROGRAMS := tapebox tapebox-ui $(if $(SCRIBE),tapebox-scribe)
 TESTS := test_util test_conf test_mixer test_route test_files test_status test_bar test_subs test_share test_sharehtml test_resample
 UI_TESTS := test_term test_tinput test_tty test_kids test_link test_uimodel test_recs test_uiview test_uiio test_uires test_logo test_uilayout
-SCRIBE_TESTS := $(if $(SCRIBE),test_jread test_transcript test_cluster test_audio test_chunk $(if $(VOICE),test_fbank))
+SCRIBE_TESTS := $(if $(SCRIBE),test_jread test_transcript test_cluster test_audio test_chunk test_gaps $(if $(VOICE),test_fbank))
 PLAY_TESTS := test_play
 HELPERS := tonegen measure
 PLAY_HELPERS := playit

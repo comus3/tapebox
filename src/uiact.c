@@ -13,7 +13,7 @@
 #include "uiapp.h"
 
 #define FADER_EVERY 0.05 /* a moving fader talks to the engine 20 times a second at most */
-#define HELP_MAX 26
+#define HELP_MAX 27
 
 /* ---------------------------------------------------------------- messages and the engine */
 
@@ -306,6 +306,7 @@ static int popup_count(tb_uiapp *a)
     case TB_POP_SHARED: return a->share_page[0] ? 3 : 2;
     case TB_POP_NONE:
     case TB_POP_CONFIRM_DELETE:
+    case TB_POP_CONFIRM_TRANSCRIBE:
     default: return 0;
     }
 }
@@ -398,6 +399,7 @@ static void popup_activate(tb_uiapp *a, int i)
     case TB_POP_NONE:
     case TB_POP_HELP:
     case TB_POP_CONFIRM_DELETE:
+    case TB_POP_CONFIRM_TRANSCRIBE:
     default:
         break;
     }
@@ -412,6 +414,12 @@ static void popup_key(tb_uiapp *a, const tb_event *ev)
         bool yes = ev->key == TB_K_DELETE || ev->key == TB_K_ENTER || (ev->key == TB_K_CHAR && ev->cp == 'y');
         popup_close(a);
         if (yes) tbui_delete(a, a->act_path);
+        return;
+    }
+    if (a->popup == TB_POP_CONFIRM_TRANSCRIBE) {
+        bool yes = ev->key == TB_K_ENTER || (ev->key == TB_K_CHAR && !(ev->mods & TB_MOD_CTRL) && (ev->cp == 'y' || ev->cp == 't'));
+        popup_close(a);
+        if (yes) tbui_transcribe_path(a, a->act_path);
         return;
     }
     if (ev->key == TB_K_ESC || (ev->key == TB_K_CHAR && !(ev->mods & TB_MOD_CTRL) && (ev->cp == 'q' || (a->popup == TB_POP_HELP && ev->cp == '?')))) {
@@ -542,6 +550,24 @@ static void rename_open(tb_uiapp *a)
     if (!r) return;
     tb_copy(a->act_path, sizeof a->act_path, r->path);
     edit_open(a, TB_E_RENAME, r->name);
+}
+
+/* t: write the selected recording down. One that has a transcript already asks first (the new one replaces the
+ * text and the names given to the voices); on the row of the recording being made it only arranges for that one */
+static void transcribe_key(tb_uiapp *a)
+{
+    if (tbui_live_selected(a)) {
+        tbui_transcribe_live(a);
+        return;
+    }
+    const tb_rec *r = tbui_current(a);
+    if (!r) return;
+    if (r->transcript[0] && !tb_kid_running(KID_SCRIBE)) {
+        tb_copy(a->act_path, sizeof a->act_path, r->path);
+        popup_open(a, TB_POP_CONFIRM_TRANSCRIBE);
+        return;
+    }
+    tbui_transcribe(a);
 }
 
 static void delete_open(tb_uiapp *a)
@@ -713,9 +739,14 @@ static void focus_cycle(tb_uiapp *a, int dir)
 static void list_move(tb_uiapp *a, int by)
 {
     if (a->recs.n <= 0) return;
+    /* the recording being made has the row above the newest (its live transcript): Up gets there, Down leaves it */
     int idx = a->view.sel + by;
-    /* above the newest, while recording: the recording being made (it has no row), its live transcript */
-    if (idx < 0 && a->view.sel == 0 && a->st.state != TB_IDLE) {
+    if (tbui_live_selected(a)) { /* the row is above index 0 */
+        if (by <= 0) return;
+        tbui_select(a, by - 1 >= a->recs.n ? a->recs.n - 1 : by - 1);
+        return;
+    }
+    if (idx < 0 && a->view.sel == 0 && tbui_live_row(a)) {
         tbui_select_live(a);
         return;
     }
@@ -801,7 +832,7 @@ static void key_char(tb_uiapp *a, const tb_event *ev)
         break;
     case 'S': share_open(a); break;
     case 'L': tbui_listen_cycle(a); break;
-    case 't': tbui_transcribe(a); break;
+    case 't': transcribe_key(a); break;
     case 'x': tbui_transcribe_stop(a); break;
     case 'y': tbui_transcript_copy(a); break;
     case 'O': tbui_transcript_open(a); break;
@@ -918,6 +949,11 @@ static void mouse_press(tb_uiapp *a, const tb_event *ev)
         break;
     case TB_H_REC_ROW: {
         a->focus = TB_FOCUS_LIST;
+        if (hit.index < 0) { /* the row of the recording being made */
+            tbui_select_live(a);
+            a->click_path[0] = '\0';
+            break;
+        }
         tbui_select(a, hit.index);
         const tb_rec *cur = tbui_current(a);
         /* the same recording, not the same row: a rescan between the clicks may have shifted the list */

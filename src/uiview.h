@@ -18,7 +18,7 @@
 
 enum tb_focus { TB_FOCUS_DECK, TB_FOCUS_STRIP, TB_FOCUS_LIST, TB_FOCUS_TRANSCRIPT };
 enum tb_edit_kind { TB_E_NONE, TB_E_NAME, TB_E_RENAME, TB_E_FOLDER, TB_E_SPEAKER };
-enum tb_popup_kind { TB_POP_NONE, TB_POP_MIC, TB_POP_APPS, TB_POP_FORMATS, TB_POP_LANGUAGE, TB_POP_HELP, TB_POP_CONFIRM_DELETE, TB_POP_CONVERT, TB_POP_SHARE, TB_POP_SHARED };
+enum tb_popup_kind { TB_POP_NONE, TB_POP_MIC, TB_POP_APPS, TB_POP_FORMATS, TB_POP_LANGUAGE, TB_POP_HELP, TB_POP_CONFIRM_DELETE, TB_POP_CONVERT, TB_POP_SHARE, TB_POP_SHARED, TB_POP_CONFIRM_TRANSCRIBE };
 
 /* the channels of the mixer, in the order of the strips */
 enum { TB_STRIP_MIC, TB_STRIP_CALL, TB_STRIP_OTHER, TB_STRIP_OUT, TB_STRIPS };
@@ -67,7 +67,10 @@ typedef struct tb_view {
     bool engine_stopped;        /* not connected because the engine was stopped on purpose: "press r to start" */
     bool mic_silent;            /* recording, and the microphone has heard nothing for a while */
     const char *home;           /* $HOME: paths under it are shown as ~/... */
-    const char *confirm_name;   /* the recording the delete popup is about */
+    const char *confirm_name;   /* the recording the delete / transcribe-again popup is about */
+    bool live_row;              /* a recording is being made: the list's first row is it (not in recs) */
+    bool live_sel;              /* ... and the box shows its live view: that row is the selected one */
+    double live_secs;           /* how long it is so far */
     float angle;                /* the cassette's reels, from tb_cassette_advance */
     long long free_bytes;       /* free space of the folder, < 0 unknown */
     const tb_res *res;          /* the resource panel's numbers (NULL: none yet) */
@@ -76,7 +79,7 @@ typedef struct tb_view {
 
 /* hit regions recorded while drawing, for the mouse. Index meanings:
  *   BUTTON: 0 rec, 1 pause, 2 stop, 3 format, 4 channel files, 5 limiter, 6 clear the clip mark of strip 10+i, 7 microphone picker
- *   FADER / MUTE: the strip; REC_ROW: the recording's index; WAVE: 0 (x gives the seek)
+ *   FADER / MUTE: the strip; REC_ROW: the recording's index, -1 for the recording being made; WAVE: 0 (x gives the seek)
  *   SPEAKER: the speaker; TLINE: the transcript line; POPUP_ITEM: the item; TAB: the tab 0..3
  * Later regions lie on top of earlier ones. While a popup is open, a NONE region covers the screen under it. */
 enum tb_hit_kind { TB_H_NONE, TB_H_BUTTON, TB_H_FADER, TB_H_MUTE, TB_H_REC_ROW, TB_H_WAVE, TB_H_SPEAKER, TB_H_TLINE, TB_H_POPUP_ITEM, TB_H_TAB };

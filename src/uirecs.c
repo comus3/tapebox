@@ -62,9 +62,28 @@ static bool just_made(const char *path)
     return age >= 0.0 && age < 3.0; /* (a date in the future is not young: its error must show) */
 }
 
-const tb_rec *tbui_current(const tb_uiapp *a)
+/* the row the list's cursor is on, whatever the box shows */
+static const tb_rec *sel_rec(const tb_uiapp *a)
 {
     return a->view.sel >= 0 && a->view.sel < a->recs.n ? &a->recs.items[a->view.sel] : NULL;
+}
+
+bool tbui_live_row(const tb_uiapp *a)
+{
+    return a->st.state != TB_IDLE && a->st.file[0];
+}
+
+/* the recording being made is selected from the start of the recording, until the user picks another one */
+bool tbui_live_selected(const tb_uiapp *a)
+{
+    return tbui_live_row(a) && (!sel_rec(a) || !tb_streq(a->picked_during, a->st.file));
+}
+
+/* the recording an action works on: never the one under the cursor while the live row is the selected one (the
+ * old row is not marked then: a delete or a transcription of it would come from nowhere) */
+const tb_rec *tbui_current(const tb_uiapp *a)
+{
+    return tbui_live_selected(a) ? NULL : sel_rec(a);
 }
 
 /* "name.flac" -> "name" */
@@ -185,7 +204,7 @@ static void parse_peaks(tb_uiapp *a, const char *line)
     e->n = n;
     a->peak_cur = slot;
     a->peak_next = (slot + 1) % TB_PEAK_CACHE;
-    const tb_rec *r = tbui_current(a);
+    const tb_rec *r = sel_rec(a);
     if (sane_seconds(secs) > 0.0 && r && fnv(r->path) == e->h) {
         tb_rec *w = &a->recs.items[a->view.sel];
         w->seconds = secs;
@@ -600,9 +619,8 @@ static void want_peaks(tb_uiapp *a)
  * (that one's own transcript shows, and copy, open and rename work on it as ever), and again after Up at the top. */
 static void load_transcript(tb_uiapp *a)
 {
-    const tb_rec *r = tbui_current(a);
-    bool making = a->st.state != TB_IDLE && a->st.file[0] &&
-                  (!r || tb_streq(r->path, a->st.file) || !tb_streq(a->picked_during, a->st.file));
+    const tb_rec *r = sel_rec(a);
+    bool making = tbui_live_selected(a);
     const char *subject = making ? a->st.file : r ? r->path : "";
     const char *path = r && r->transcript[0] && tb_streq(r->path, subject) ? r->transcript : "";
     bool live = false;
@@ -1081,7 +1099,37 @@ void tbui_convert(tb_uiapp *a, const char *format)
 
 void tbui_transcribe(tb_uiapp *a)
 {
+    if (tbui_live_selected(a)) {
+        tbui_transcribe_live(a); /* never the old row under the cursor: it is not the recording shown */
+        return;
+    }
     const tb_rec *r = tbui_current(a);
+    if (r) tbui_transcribe_path(a, r->path);
+}
+
+/* t while the live view of the recording being made is shown. That recording is not a file the transcriber may
+ * read yet: all that can be done is to make sure it is written down when it ends (the engine reads its "transcribe"
+ * setting when the recording stops, so turning it on now is enough) and to say what will happen. The live follower
+ * is started by the engine at the start of a recording only: this one has it or not already. */
+void tbui_transcribe_live(tb_uiapp *a)
+{
+    bool follower = a->scribe_seen && a->scribe_live && tb_streq(a->scribe_rec, a->st.file);
+    if (!a->st.transcribe) {
+        a->st.transcribe = true;
+        tbui_hold(a, "transcribe");
+        tbui_send(a, "set transcribe on");
+        tbui_say(a, "This recording will be written down when you stop. Live text starts with the next recording.", false);
+    } else if (follower) {
+        tbui_say(a, "Live text is being written for this recording; it is written down in full when you stop.", false);
+    } else {
+        tbui_say(a, "No live text for this recording; it will be written down when you stop.", false);
+    }
+    a->need_frame = true;
+}
+
+void tbui_transcribe_path(tb_uiapp *a, const char *path)
+{
+    const tb_rec *r = tbui_find(a, path);
     if (!r) return;
     if (tb_kid_running(KID_SCRIBE)) {
         char other[256];
@@ -1113,6 +1161,10 @@ void tbui_transcribe(tb_uiapp *a)
 
 void tbui_transcribe_stop(tb_uiapp *a)
 {
+    if (tbui_live_selected(a)) {
+        tbui_say(a, "This recording is still being made: nothing to stop here (stop the recording itself).", false);
+        return;
+    }
     const tb_rec *r = tbui_current(a);
     if (!r) return;
     if (tb_kid_running(KID_SCRIBE) && tb_streq(a->scribe_for, r->path)) {
@@ -1300,7 +1352,7 @@ void tbui_scribe_tick(tb_uiapp *a)
         if (live && a->live_behind < 0) a->live_behind = 0;
         tb_live_files lf;
         a->scribe_finishing = !live && tb_live_files_for(si.recording, &lf) && access(lf.json, F_OK) == 0;
-        const tb_rec *cur = tbui_current(a);
+        const tb_rec *cur = sel_rec(a);
         if (live || (cur && tb_streq(cur->path, si.recording))) a->scribe_msg[0] = '\0';
         else {
             char nm[96];

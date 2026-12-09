@@ -32,6 +32,9 @@ Right column
   window closed. Progress comes from the transcriber's status file, so a transcription started by the
   engine shows here too. While a recording is made and a transcriber follows it, the box shows what is said
   so far ("live", dim, the newest line in view) until the user picks a recording in the list during it.
+  The first row of the list is the recording being made ("Recording now", with its length): selected by itself,
+  a click on it brings the live view back. Transcribe on that row writes down only that recording (when it
+  ends); Again on a recording that has a transcript asks first.
 - Resources (respanel.py): CPU and memory of the engine, this window and the transcriber, the disk (how
   fast the recording grows, the free space and how long it lasts), dropped frames and the rate.
 
@@ -209,6 +212,8 @@ class Tapebox:
         self.finishing = False                      # the full pass after a live one
         self.tr_live = False                        # the transcript shown is the live one (still being written)
         self.picked_during = ""                     # the recording being made when the user last picked in the list
+        self.live_row: Gtk.ListBoxRow | None = None  # the list's first row while a recording is made (not in rows)
+        self.live_sub: Gtk.Label | None = None      # its clock
         self.by_code = False                        # the code (not the user) selects a row
         # share (tapebox share): its process while it runs, and what the last one made
         self.share_proc: Any = None
@@ -566,7 +571,7 @@ class Tapebox:
         empty.add_css_class("empty")
         self.list.set_placeholder(empty)
         self.list.connect("row-selected", self._on_row_selected)
-        self.list.connect("row-activated", lambda _l, _r: self.player.toggle())
+        self.list.connect("row-activated", lambda _l, r: None if r is self.live_row else self.player.toggle())
         self.recs_scroll = Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.recs_scroll.set_min_content_height(130)
         well = Gtk.Frame(child=self.recs_scroll, vexpand=True)
@@ -1185,6 +1190,7 @@ class Tapebox:
         if stale:
             self._refresh_recordings()
         self._apply_transcribe()
+        self._sync_live_row()           # (its clock, and the row itself when the engine came or went)
         self._emit()
 
     # ---- the recordings -------------------------------------------------------------------
@@ -1296,6 +1302,54 @@ class Tapebox:
                 self.list.select_row(row.row)   # (row-selected shows it)
             finally:
                 self.by_code = False
+        self._sync_live_row()
+
+    def _live_shown(self) -> bool:
+        """the box shows the recording being made (and not a recording picked in the list during it)"""
+        return model.transcript_subject(self._engine_state(), self.st.file, self.selected, self.picked_during)[1]
+
+    def _sync_live_row(self) -> None:
+        """While a recording is made, the list's first row is that recording (it is not a file in the folder yet: the
+        scan leaves it out). Selecting it shows what is said in it, live; picking another row shows that one. The row
+        is the selected one whenever the live view is shown, so the list always says what the box shows."""
+        making = self._engine_state() != "idle" and bool(self.st.file)
+        if making and self.live_row is None:
+            name = Gtk.Label(label=model.LIVE_ROW_TITLE, xalign=0)
+            name.add_css_class("name")
+            self.live_sub = Gtk.Label(label="", xalign=0)
+            self.live_sub.add_css_class("sub")
+            words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1, hexpand=True)
+            words.append(name)
+            words.append(self.live_sub)
+            dot = Gtk.Label(label="\u25cf", valign=Gtk.Align.CENTER)
+            dot.add_css_class("sub")
+            line = Gtk.Box(spacing=10)
+            line.append(dot)
+            line.append(words)
+            self.live_row = Gtk.ListBoxRow(child=line)
+            self.live_row.set_tooltip_text("What is said in the recording being made, as it is written down")
+            self.updating = True
+            try:
+                self.list.insert(self.live_row, 0)
+            finally:
+                self.updating = False
+        elif not making and self.live_row is not None:
+            self.updating = True
+            try:
+                self.list.remove(self.live_row)
+            finally:
+                self.updating = False
+            self.live_row, self.live_sub = None, None
+        if self.live_row is None:
+            return
+        if self.live_sub is not None:
+            self.live_sub.set_text(model.live_row_sub(self.st.seconds))
+        if self._live_shown() and self.list.get_selected_row() is not self.live_row:
+            self.by_code = True
+            try:
+                self.list.select_row(self.live_row)    # (row-selected shows it: nothing of the files is selected)
+            finally:
+                self.by_code = False
 
     def _make_row(self, rec: model.Recording) -> Row:
         name = Gtk.Label(label=rec.name, xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
@@ -1357,7 +1411,10 @@ class Tapebox:
         if self.updating:
             return
         rec = next((r.rec for r in self.rows if r.row is row), None) if row is not None else None
-        if not self.by_code:   # the user's pick: during a recording it, not the live transcript, is shown
+        if row is not None and row is self.live_row:    # the recording being made: its live view
+            if not self.by_code:
+                self.picked_during = ""
+        elif not self.by_code:   # the user's pick: during a recording it, not the live transcript, is shown
             self.picked_during = model.picked_during(self._engine_state(), self.st.file)
         self._show_selected(rec)
 
@@ -1620,7 +1677,9 @@ class Tapebox:
                                   else "Nothing written down yet: Transcribe does it, on this computer."
                                   if t is None else "Nobody speaks in this recording.")
         self.transcribe_btn.set_label("Again" if t is not None and not live else "Transcribe")
-        self.transcribe_btn.set_sensitive(rec is not None and not busy_here and not waiting_here and not live)
+        on_live_row = self.live_row is not None and self._live_shown()
+        self.transcribe_btn.set_sensitive(on_live_row or (rec is not None and not busy_here and not waiting_here and not live))
+        self.transcribe_btn.set_tooltip_text("Write this recording down when you stop it" if on_live_row else None)
         self.wstop_btn.set_visible(busy_here or waiting_here)
         for b in (self.wcopy_btn, self.wopen_btn):
             b.set_sensitive(t is not None and not live)
@@ -1642,6 +1701,7 @@ class Tapebox:
         finally:
             self.by_code = False
         self._show_selected(None)
+        self._sync_live_row()           # (the live row is the selected one)
         self._emit()
 
     def _live_wait(self) -> bool:
@@ -1698,11 +1758,48 @@ class Tapebox:
             self._show_scribe()
             self._emit()
 
+    def _confirm(self, message: str, detail: str, ok: str, on_yes: Callable[[], None]) -> None:
+        """asks before something that replaces work; on_yes runs only when the user says so"""
+        dialog = Gtk.AlertDialog(message=message, detail=detail, buttons=["Cancel", ok], cancel_button=0,
+                                 default_button=0, modal=True)
+
+        def answered(d: Any, res: Any) -> None:
+            try:
+                choice = d.choose_finish(res)
+            except GLib.Error:
+                return                          # dismissed
+            if choice == 1:
+                on_yes()
+        dialog.choose(self.win, None, answered)
+
+    def _transcribe_live(self) -> None:
+        """Transcribe on the row of the recording being made: never another recording. It is not a file to read yet:
+        the engine writes it down when it ends if "transcribe" is on then, so that is made sure of, and said"""
+        sc = self.scribe
+        follower = bool(sc and sc.recording == self.st.file and sc.state == "live")
+        turn_on, text = model.live_transcribe_note(self.st.transcribe, follower)
+        if turn_on:
+            self.auto_words_chk.set_active(True)    # (as ticking it: the engine is told, _on_auto_words)
+        self._say(text)
+
     def _transcribe(self) -> None:
+        if self._live_shown():
+            self._transcribe_live()
+            return
         rec = self._current()
         if rec is None or rec.path in self.transcribing:
             return
-        path = rec.path
+        if rec.transcript:      # it has one: written down again replaces the text and the names given to the voices
+            path = rec.path
+            self._confirm(model.AGAIN_TITLE.format(name=rec.name), model.AGAIN_DETAIL, "Write it down again",
+                          lambda: self._transcribe_run(path))
+            return
+        self._transcribe_run(rec.path)
+
+    def _transcribe_run(self, path: str) -> None:
+        rec = next((r.rec for r in self.rows if r.rec.path == path), None)
+        if rec is None or path in self.transcribing:
+            return
         self.transcribing.add(path)
         args = ["transcribe", path]
         if self.st.language and self.st.language != "auto":

@@ -420,7 +420,10 @@ t start "Live D" >/dev/null; t stop >/dev/null; sleep 3
 check live_short_leaves_nothing 'no_live "Live D" && { [ ! -e "$T/stub.done.Live D" ] || [ "$(cat "$T/stub.done.Live D")" = skip ]; } && [ "$(classic_lines "Live D")" = 0 ]'
 live_start "Live E"; t set transcribe off >/dev/null; t stop >/dev/null
 check live_off_midway_skips 'wait_until 3 "[ -e \"$T/stub.done.Live E\" ]" && [ "$(cat "$T/stub.done.Live E")" = skip ] && [ "$(classic_lines "Live E")" = 0 ]'
-t set transcribe on >/dev/null
+# t on the row of the recording being made turns "transcribe" on while it is made (the UI sends exactly this):
+# there is no live tap then, but the recording is written down at the end, once
+t start "Live M" >/dev/null; wait_until 5 "recorded 1.2"; t set transcribe on >/dev/null; t stop >/dev/null
+check live_on_midway_written_down_at_stop 'wait_until 3 "[ \"\$(classic_lines \"Live M\")\" = 1 ]" && ! grep -qF -- "--follow $T/rec/Live M.flac" "$T/stub.log" && no_live "Live M"'
 live_start "Live F"; t quit force >/dev/null
 check live_quit_force_marks_done 'wait_until 3 "[ -e \"$T/stub.done.Live F\" ]" && grep -q "^ok " "$T/stub.done.Live F"'
 wait_until 5 "! kill -0 $engine_pid 2>/dev/null"

@@ -201,6 +201,9 @@ static void test_every_size(void)
         view.edit_text = "call";
         view.edit_cursor = 2;
         view.scribe_pct = pass == 2 ? 40 : -1;
+        view.live_row = pass != 0;
+        view.live_sel = pass == 1;
+        view.live_secs = 42.0;
         view.playing = pass != 0;
         view.pos = 33;
         view.len = 760;
@@ -212,6 +215,7 @@ static void test_every_size(void)
             }
     }
     /* the exact thresholds, and an empty world */
+    view.live_row = view.live_sel = false;
     view.popup = TB_POP_NONE;
     view.edit = TB_E_NONE;
     view.recs = NULL;
@@ -1097,6 +1101,70 @@ static int rows_with(const tb_term *t, const char *needle)
 
 /* the finished transcript as the live one: a row per line with its time, the name only where the voice changes
  * (no paragraph made of several lines: going from live to final must not look like text disappearing) */
+/* the recording being made: its own row above the files (not in recs), selectable by a click, marked when it is the
+ * one shown; the files keep their order below it */
+static void test_live_row(void)
+{
+    tb_term t;
+    CHECK(tb_term_init(&t, 120, 40));
+    tb_layout l;
+    tb_hits hits;
+    memset(&hits, 0, sizeof hits);
+    enum tb_focus was = view.focus;
+    view.focus = TB_FOCUS_LIST;
+    st.state = TB_RECORDING;
+    st.seconds = 42.0;
+    view.live_secs = 42.0;
+    view.sel = 1;
+    view.live_row = true;
+    view.live_sel = true;
+    draw(&t, 120, 40, &l, &hits);
+    int lx, ly;
+    CHECK(where(&t, "* Recording now  0:42", &lx, &ly));
+    int first_y = -1;
+    for (int i = 0; i < hits.n; i++)
+        if (hits.h[i].kind == TB_H_REC_ROW && hits.h[i].index == 0) first_y = hits.h[i].r.y;
+    CHECK(first_y == ly + 1); /* the newest file is right under it */
+    tb_hit h;
+    CHECK(tb_hits_find(&hits, lx + 2, ly, &h) && h.kind == TB_H_REC_ROW && h.index == -1);
+    CHECK(strcmp(cell_at(&t, lx - 2, ly)->ch, "\xe2\x96\xb8") == 0); /* marked: it is the one shown */
+    CHECK(strcmp(cell_at(&t, lx - 2, first_y + 1)->ch, "\xe2\x96\xb8") != 0); /* and the old row under the cursor is not */
+    CHECK(screen_has(&t, "recording in progress")); /* the waveform area has nothing of an old file while the live row is shown */
+    /* the old row is the selected one again: the live row is no longer marked and the file is */
+    view.live_sel = false;
+    draw(&t, 120, 40, &l, &hits);
+    CHECK(where(&t, "* Recording now", &lx, &ly) && !screen_has(&t, "recording in progress"));
+    CHECK(strcmp(cell_at(&t, lx - 2, ly)->ch, "\xe2\x96\xb8") != 0);
+    CHECK(strcmp(cell_at(&t, lx - 2, first_y + 1)->ch, "\xe2\x96\xb8") == 0);
+    /* with no file at all the row is the whole list */
+    tb_recs none = {recs.items, 0};
+    const tb_recs *keep = view.recs;
+    view.recs = &none;
+    view.live_sel = true;
+    draw(&t, 120, 40, &l, &hits);
+    CHECK(screen_has(&t, "* Recording now") && !screen_has(&t, "no recordings yet"));
+    view.recs = keep;
+    /* a short list: the live row scrolls with the rest, the selected file stays in view */
+    draw(&t, 120, 22, &l, &hits);
+    view.live_sel = false;
+    view.sel = 4;
+    draw(&t, 120, 22, &l, &hits);
+    CHECK(screen_has(&t, "m\xc3\xa9moire"));
+    /* the popup that asks before a transcript is replaced */
+    view.popup = TB_POP_CONFIRM_TRANSCRIBE;
+    view.confirm_name = "standup";
+    draw(&t, 120, 40, &l, &hits);
+    CHECK(screen_has(&t, "Write \"standup\" down again?") && screen_has(&t, "The current transcript and the names you gave are replaced."));
+    view.popup = TB_POP_NONE;
+    view.confirm_name = NULL;
+    view.live_row = view.live_sel = false;
+    view.sel = 0;
+    st.state = TB_IDLE;
+    st.seconds = 0.0;
+    view.focus = was;
+    tb_term_free(&t);
+}
+
 static void test_lines_not_paragraphs(void)
 {
     tb_term t;
@@ -1237,6 +1305,7 @@ int main(void)
     test_logo_res_and_big();
     test_focus();
     test_live();
+    test_live_row();
     test_lines_not_paragraphs();
     tb_transcript_free(&tr);
     tb_recs_free(&recs);

@@ -676,6 +676,25 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(model.picked_during("idle", ""), "")
         self.assertEqual(model.transcript_subject("idle", "", "/r/old.flac", ""), ("/r/old.flac", False))
 
+    def test_live_row_and_transcribe_on_it(self):
+        self.assertEqual(model.live_row_sub(42.4), "0:42")
+        self.assertEqual(model.live_row_sub(3725.0), "1:02:05")
+        self.assertEqual(model.live_row_sub(-3.0), "0:00")
+        # Transcribe on the recording being made: off -> turned on, and told when it is written down; on -> only said
+        on, text = model.live_transcribe_note(False, False)
+        self.assertTrue(on)
+        self.assertIn("written down when you stop", text)
+        self.assertIn("Live text starts with the next recording", text)
+        on, text = model.live_transcribe_note(True, True)
+        self.assertFalse(on)
+        self.assertIn("Live text is being written", text)
+        on, text = model.live_transcribe_note(True, False)
+        self.assertFalse(on)
+        self.assertIn("No live text", text)
+        self.assertIn("written down when you stop", text)
+        self.assertEqual(model.AGAIN_TITLE.format(name="standup"), 'Write "standup" down again?')
+        self.assertEqual(model.AGAIN_DETAIL, "The current transcript and the names you gave are replaced.")
+
     def test_source(self):
         there = {"/c/a.transcript.live.json"}.__contains__
         live = "/c/a.transcript.live.json"

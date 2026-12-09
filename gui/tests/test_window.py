@@ -450,8 +450,13 @@ class LiveShareTest(Driver):
             assert all(r.get_child().get_opacity() < 1 and r.get_child().has_css_class("name")
                        for r, _l in tb.line_rows), "live lines are dim, at the normal size"
             assert not tb.speakers_row.get_visible(), "no speakers to rename while live"
-            for b in (tb.wcopy_btn, tb.wopen_btn, tb.transcribe_btn):
+            for b in (tb.wcopy_btn, tb.wopen_btn):
                 assert not b.get_sensitive(), b.get_label()
+            # the recording being made has the first row of the list, selected: Transcribe there is about it alone
+            assert tb.live_row is not None and tb.list.get_selected_row() is tb.live_row
+            assert tb.list.get_row_at_index(0) is tb.live_row and tb.selected == ""
+            assert tb.transcribe_btn.get_sensitive() and tb.transcribe_btn.get_label() == "Transcribe"
+            assert not any(w.get_sensitive() for w in (tb.play_btn, tb.rename_btn, tb.delete_btn)), "nothing of a file"
             tb._on_line(tb.lines, tb.line_rows[3][0])
             assert tb.said == model.LIVE_WAIT, tb.said
             assert tb.player.state != "playing"
@@ -463,9 +468,36 @@ class LiveShareTest(Driver):
             tb.list.select_row(tb.rows[1].row)
 
         def picked(tb):
+            assert tb.list.get_selected_row() is not tb.live_row and tb.live_row is not None
             assert not tb.tr_live and tb.words_badge.get_text() == ""
             assert tb.words_state.get_text() == "Not written down yet.", tb.words_state.get_text()
             assert tb.back_live_btn.get_visible(), "a way back to live"
+
+        def live_row_click(tb):
+            assert tb.live_row is not None
+            tb.list.select_row(tb.live_row)         # what a click on it does
+
+        def on_live_row(tb):
+            return live(tb) and tb.list.get_selected_row() is tb.live_row and not tb.back_live_btn.get_visible()
+
+        def transcribe_on_live(tb):
+            # Transcribe while the live view shows: never another recording; "transcribe" is turned on and said
+            assert tb.picked_during == "" and tb.selected == ""
+            before = len(keep["asked"])
+            tb.st = dataclasses.replace(tb.st, transcribe=False)
+            tb.transcribe_btn.emit("clicked")
+            assert tb.auto_words_chk.get_active(), "the engine is told: transcribe on"
+            assert tb.said == "This recording will be written down when you stop. Live text starts with the next recording.", tb.said
+            assert not [a for a in keep["asked"][before:] if a and a[0] == "transcribe"], keep["asked"][before:]
+            tb.st = dataclasses.replace(tb.st, transcribe=True)
+            tb.transcribe_btn.emit("clicked")
+            assert tb.said == "Live text is being written for this recording; it is written down in full when you stop.", tb.said
+            tb.scribe = None
+            tb.transcribe_btn.emit("clicked")
+            assert tb.said == "No live text for this recording; it will be written down when you stop.", tb.said
+            assert not [a for a in keep["asked"][before:] if a and a[0] == "transcribe"], keep["asked"][before:]
+            assert tb.list.get_selected_row() is tb.live_row and tb.selected == ""
+            tb.auto_words_chk.set_active(False)
 
         def never_read(tb):
             bad = [a for a in keep.get("asked", []) if any(x in (now, nxt) for x in a)]
@@ -546,6 +578,12 @@ class LiveShareTest(Driver):
             (lambda tb: not tb.tr_live, picked, "that recording shows"),
             (None, lambda tb: tb.back_live_btn.emit("clicked"), "Back to live"),
             (lambda tb: live(tb) and not tb.back_live_btn.get_visible(), None, "live again"),
+            (None, pick, "the user picks a recording again"),
+            (lambda tb: not tb.tr_live, picked, "that recording"),
+            (None, live_row_click, "a click on the live row"),
+            (on_live_row, transcribe_on_live, "back on the live view, by the row: Transcribe is about it alone"),
+            (None, lambda tb: _json(status, {"pid": proc.pid, "state": "live", "recording": now,
+                                            "seconds_done": 40.0, "seconds_recorded": 41.0}), "(the transcriber follows again)"),
             (None, pick, "the user picks the recording again"),
             (lambda tb: not tb.tr_live, picked, "that recording again"),
             (None, lambda tb: _json(model.live_json_for(nxt), _live(2)), "the next recording's live file"),
@@ -589,6 +627,76 @@ class LiveShareTest(Driver):
                     os.unlink(path)
             if os.path.exists(now):
                 os.unlink(now)
+            with self.subTest(theme=theme_name):
+                self.assertEqual(self.drive(theme_name, script), [])
+
+
+class TranscribeAgainTest(Driver):
+    def test_asks_before_replacing_a_transcript(self):
+        from tapeboxgui import model
+        folder = tempfile.mkdtemp(dir=NESTED.tmp)
+        for name in ("done", "fresh"):
+            _wav(os.path.join(folder, f"{name}.wav"), 0.2)
+        os.utime(os.path.join(folder, "done.wav"), (1e9, 1e9))
+        os.utime(os.path.join(folder, "fresh.wav"), (1e9 + 5, 1e9 + 5))
+        _json(os.path.join(folder, "done.transcript.json"),
+              {**_live(1), "live": False, "recording": "done.wav", "lines": [
+                  {"start": 0.0, "end": 1.0, "speaker": "mic-1", "text": "kept words"}]})
+        keep: dict = {"asked": [], "confirms": []}
+
+        def prime(tb):
+            tb.link.close()
+            tb._apply = lambda: None
+            tb.connected = True
+            tb.st = dataclasses.replace(tb.st, folder=folder)
+            tb._refresh_recordings()
+            assert [r.rec.name for r in tb.rows] == ["fresh", "done"], [r.rec.name for r in tb.rows]
+            spawn = tb._spawn
+
+            def asked(args, done):
+                keep["asked"].append(list(args))
+                return spawn(args, done)
+            tb._spawn = asked
+            tb.bin = "true"
+            tb._confirm = lambda message, detail, ok, on_yes: keep["confirms"].append((message, detail, ok, on_yes))
+
+        def select(i):
+            return lambda tb: tb.list.select_row(tb.rows[i].row)
+
+        def transcribes():
+            return [a for a in keep["asked"] if a and a[0] == "transcribe"]
+
+        def done_selected(tb):
+            return tb.selected == os.path.join(folder, "done.wav") and tb.transcript is not None
+
+        def again(tb):
+            assert tb.transcribe_btn.get_label() == "Again"
+            tb.transcribe_btn.emit("clicked")
+            assert len(keep["confirms"]) == 1 and not transcribes(), (keep["confirms"], keep["asked"])
+            message, detail, ok, _yes = keep["confirms"][0]
+            assert message == 'Write "done" down again?' and detail == model.AGAIN_DETAIL, (message, detail)
+            assert ok == "Write it down again"
+
+        def said_yes(tb):
+            keep["confirms"][0][3]()
+            assert transcribes() == [["transcribe", os.path.join(folder, "done.wav")]], keep["asked"]
+
+        def fresh(tb):
+            assert tb.transcribe_btn.get_label() == "Transcribe"
+            tb.transcribe_btn.emit("clicked")
+            assert len(keep["confirms"]) == 1, "nothing to replace: no question"
+            assert transcribes()[-1] == ["transcribe", os.path.join(folder, "fresh.wav")], keep["asked"]
+
+        script = [
+            (lambda tb: tb.win.get_width() > 0, prime, "a window with two recordings"),
+            (None, select(1), "the one with a transcript"),
+            (done_selected, again, "Again asks first, and nothing starts"),
+            (None, said_yes, "yes starts it, on that recording"),
+            (None, lambda tb: tb.transcribing.clear(), ""),
+            (None, select(0), "the one without"),
+            (lambda tb: tb.selected.endswith("fresh.wav"), fresh, "Transcribe starts at once"),
+        ]
+        for theme_name in ("glass",):
             with self.subTest(theme=theme_name):
                 self.assertEqual(self.drive(theme_name, script), [])
 

@@ -68,22 +68,39 @@ void tbv_recs_draw(tb_term *t, tb_rect r, tb_view *v, tb_hits *hits)
     int rows = in.h - block;
     if (rows < 1) rows = 1, block = 0;
 
-    if (count == 0) {
+    /* the rows: the recording being made first (not one of recs), then the files; scroll counts all of them */
+    int off = v->live_row ? 1 : 0, nrows = count + off;
+    if (nrows == 0) {
         tb_text(t, in, in.x + 1, in.y, "no recordings yet", TB_C_DIM, 0);
     } else {
-        if (v->sel < 0) v->sel = 0;
-        if (v->sel >= count) v->sel = count - 1;
-        if (v->sel < v->scroll) v->scroll = v->sel;
-        if (v->sel >= v->scroll + rows) v->scroll = v->sel - rows + 1;
-        if (v->scroll > count - rows) v->scroll = count - rows;
+        if (count > 0) {
+            if (v->sel < 0) v->sel = 0;
+            if (v->sel >= count) v->sel = count - 1;
+        }
+        int vsel = v->live_sel ? 0 : v->sel + off;
+        if (vsel < v->scroll) v->scroll = vsel;
+        if (vsel >= v->scroll + rows) v->scroll = vsel - rows + 1;
+        if (v->scroll > nrows - rows) v->scroll = nrows - rows;
         if (v->scroll < 0) v->scroll = 0;
     }
     bool meta = in.w >= 36;
     int name_w = meta ? in.w - 2 - 22 : in.w - 3;
-    for (int j = 0; j < rows && v->scroll + j < count; j++) {
-        int i = v->scroll + j, y = in.y + j;
+    for (int j = 0; j < rows && v->scroll + j < nrows; j++) {
+        int vi = v->scroll + j, i = vi - off, y = in.y + j;
+        if (i < 0) { /* the recording being made */
+            bool lsel = v->live_sel, lhot = lsel && v->focus == TB_FOCUS_LIST;
+            char lname[64], clock[24];
+            tb_clock(v->live_secs > 0.0 ? v->live_secs : 0.0, clock, sizeof clock);
+            snprintf(lname, sizeof lname, "* Recording now  %s", clock);
+            if (lhot)
+                for (int k = 0; k < in.w; k++) tb_text(t, in, in.x + k, y, " ", tb_grad(0.8f), TB_A_REVERSE);
+            tb_text(t, in, in.x, y, lsel ? "\xe2\x96\xb8" : " ", lhot ? tb_grad(0.8f) : TB_C_DIM, lhot ? TB_A_REVERSE | TB_A_BOLD : 0);
+            tb_text(t, (tb_rect){in.x + 2, y, imax(1, in.w - 2), 1}, in.x + 2, y, lname, lhot ? tb_grad(0.8f) : TB_C_REC, lhot ? TB_A_REVERSE | TB_A_BOLD : TB_A_BOLD);
+            tbv_hit(hits, (tb_rect){in.x, y, in.w, 1}, TB_H_REC_ROW, -1);
+            continue;
+        }
         const tb_rec *rec = &recs->items[i];
-        bool sel = i == v->sel;
+        bool sel = !v->live_sel && i == v->sel;
         tb_rect nc = {in.x + 2, y, imax(1, name_w), 1};
         bool hot = sel && v->focus == TB_FOCUS_LIST; /* the bar is only for a list that has focus */
         if (hot)
@@ -108,6 +125,10 @@ void tbv_recs_draw(tb_term *t, tb_rect r, tb_view *v, tb_hits *hits)
     if (!(played > 0.0f)) played = 0.0f;
     if (played > 1.0f) played = 1.0f;
     if (count == 0) return;
+    if (v->live_sel) { /* the recording being made: nothing to play or draw yet */
+        tb_text(t, wave, wave.x, wave.y + whh / 2, "recording in progress", TB_C_DIM, 0);
+        return;
+    }
     if (v->npeaks > 0 && v->peaks) braille_wave(t, wave, v->peaks, v->npeaks, v->playing ? played : 0.0f);
     else tb_text(t, wave, wave.x, wave.y + whh / 2, "no waveform yet", TB_C_DIM, 0);
     if (v->playing && ww > 0) {

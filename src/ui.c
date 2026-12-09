@@ -228,6 +228,9 @@ static void fill_view(tb_uiapp *a)
     v->spark = a->spark;
     v->name = a->name;
     v->recs = &a->recs;
+    v->live_row = tbui_live_row(a);
+    v->live_sel = tbui_live_selected(a);
+    v->live_secs = a->st.seconds;
     v->listen = tbui_listen_name(a);
     const tb_peak_entry *pk = a->peak_cur >= 0 ? &a->peaks[a->peak_cur] : NULL;
     v->peaks = pk ? pk->v : NULL;

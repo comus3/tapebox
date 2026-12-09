@@ -692,6 +692,26 @@ def scribe_said(out: str) -> str:
 SCRIBE_COMM = "tapebox-scribe"
 LIVE_WAIT = "The transcript is still being written: wait for it to finish."
 LIVE_EMPTY = "listening… nothing written down yet"
+LIVE_ROW_TITLE = "Recording now"     # the list's first row while a recording is made (it is not a file yet)
+AGAIN_TITLE = 'Write "{name}" down again?'
+AGAIN_DETAIL = "The current transcript and the names you gave are replaced."
+
+
+def live_row_sub(seconds: float) -> str:
+    """the live row's second line: how long the recording is so far"""
+    return short_clock(seconds)
+
+
+def live_transcribe_note(setting_on: bool, follower: bool) -> tuple[bool, str]:
+    """(turn "transcribe" on, what to say) for Transcribe on the row of the recording being made. That recording is
+    not a file the transcriber may read yet: the engine writes it down when it ends if "transcribe" is on then (it
+    reads the setting at the stop), and follows it live only when it was on at the start"""
+    if not setting_on:
+        return True, ("This recording will be written down when you stop. "
+                      "Live text starts with the next recording.")
+    if follower:
+        return False, "Live text is being written for this recording; it is written down in full when you stop."
+    return False, "No live text for this recording; it will be written down when you stop."
 
 
 @dataclass(frozen=True)

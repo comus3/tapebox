@@ -213,9 +213,11 @@ void tbui_inotify_readable(tb_uiapp *a);
 void tbui_player_tick(tb_uiapp *a);
 void tbui_scribe_tick(tb_uiapp *a);
 void tbui_select(tb_uiapp *a, int idx);
-/* while recording: the box goes back to the live transcript of the recording being made (it has no row: Up at the
- * top of the list, above the newest) */
+/* while recording: the recording being made has a row of its own at the top of the list (it is not in recs: the
+ * scan leaves out what is being written). Selecting it (click, or Up above the newest) shows its live transcript. */
 void tbui_select_live(tb_uiapp *a);
+bool tbui_live_row(const tb_uiapp *a);      /* a recording is being made: the list has its row */
+bool tbui_live_selected(const tb_uiapp *a); /* ... and it is the selected one (tbui_current is NULL then) */
 void tbui_play_toggle(tb_uiapp *a);
 void tbui_play_stop(tb_uiapp *a);
 void tbui_seek_by(tb_uiapp *a, double seconds);
@@ -224,7 +226,7 @@ void tbui_seek_fraction(tb_uiapp *a, double fraction);
 void tbui_play_line(tb_uiapp *a, int line);
 void tbui_listen_cycle(tb_uiapp *a);
 const char *tbui_listen_name(const tb_uiapp *a);
-const tb_rec *tbui_current(const tb_uiapp *a);
+const tb_rec *tbui_current(const tb_uiapp *a); /* the selected recording; NULL when none or when the live row is selected */
 const tb_rec *tbui_find(const tb_uiapp *a, const char *path); /* NULL: it is gone */
 void tbui_rename(tb_uiapp *a, const char *path, const char *name);
 void tbui_delete(tb_uiapp *a, const char *path);
@@ -233,7 +235,9 @@ void tbui_share(tb_uiapp *a, const char *path, unsigned kinds); /* kinds: TB_SHA
 void tbui_share_open(tb_uiapp *a);       /* xdg-open share_page */
 void tbui_share_folder(tb_uiapp *a);     /* xdg-open the folder of share_path */
 void tbui_share_copy_path(tb_uiapp *a);  /* the clipboard (wl-copy, xclip, else OSC 52) with share_path */
-void tbui_transcribe(tb_uiapp *a);
+void tbui_transcribe(tb_uiapp *a);                    /* the selected recording; on the live row: see tbui_transcribe_live */
+void tbui_transcribe_path(tb_uiapp *a, const char *path); /* write that recording down (the caller has asked the user when it had a transcript) */
+void tbui_transcribe_live(tb_uiapp *a);               /* t on the row of the recording being made: never touches another recording */
 void tbui_transcribe_stop(tb_uiapp *a);
 void tbui_transcript_copy(tb_uiapp *a);
 void tbui_transcript_open(tb_uiapp *a);

@@ -111,11 +111,18 @@ Recordings go to `~/Music/Tapebox`. Every command has `--help`.
 r record/stop      p pause        n name the next recording     f format     s one file per channel
 Tab next panel     ←→ fader       m mute     M pick the mic     a pin apps to the call
 ↑↓ pick a recording     Enter play     R rename     Del trash     c convert
-t transcribe       T transcribe every new recording             g language
+t transcribe (asks first if it has one)   T transcribe every new recording   g language
 N rename a voice   S share        ? help     q quit (recording keeps going)
 ```
 
 Mouse works too: click buttons, drag faders, click the waveform to seek.
+
+While you record, the first row of the list is the recording being made ("* Recording now", with its length).
+It is selected by itself and shows the live transcript; click another row to read that recording, click the
+first row (or press Up above the newest) to come back. `t` on that row never touches another recording: it turns
+"transcribe" on if it was off, so the recording is written down when you stop (live text starts with the next
+recording: the live follower only starts with a recording). `t` on a recording that already has a transcript asks
+before it writes it again (the text and the names you gave are replaced).
 
 ### GTK window
 

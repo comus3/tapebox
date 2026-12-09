@@ -190,17 +190,18 @@ static const char *const HELP[] = {
     "  a   apps: pin to the call, every app with a microphone",
     "Recordings",
     "  Up/Down   select                    Enter   play / pause",
+    "  while recording: the \"* Recording now\" row is the live view",
     "  Space   pause                       Left/Right   seek 5 s (player focus)",
     "  click in the waveform   seek        R / F2   rename",
     "  Delete   to the trash (twice)       c   save a copy in another format",
     "  L   channel to listen to (mix, mic, call, other)",
     "  S   share: web page, video, subtitles",
     "Transcript",
-    "  t   transcribe / again              x   stop",
+    "  t   transcribe (asks if it has one)  x   stop",
+    "  t on \"Recording now\": written down at stop",
     "  y   copy the text                   O   open the .txt",
     "  T   write down each new recording   g   language",
     "  N / click a speaker   rename it     Enter on a line   play from there",
-    "  while recording: live until you pick a recording; Up at the top: live again",
     "Other",
     "  1 2 3 4   tabs (narrow screens)     ?   this help",
     "  q / Esc   quit (recording goes on)  Ctrl+C   quit anywhere   Ctrl+L   redraw",
@@ -582,6 +583,7 @@ static void popup_row(char *out, size_t n, const tb_view *v, int i)
     }
     case TB_POP_NONE:
     case TB_POP_CONFIRM_DELETE:
+    case TB_POP_CONFIRM_TRANSCRIBE:
     default: break;
     }
 }
@@ -599,13 +601,14 @@ static int popup_count(const tb_view *v)
     case TB_POP_SHARED: return v->share_page && v->share_page[0] ? 3 : 2;
     case TB_POP_NONE:
     case TB_POP_CONFIRM_DELETE:
+    case TB_POP_CONFIRM_TRANSCRIBE:
     default: return 0;
     }
 }
 
 static void draw_popup(tb_term *t, tb_rect screen, const tb_view *v, tb_hits *hits)
 {
-    static const char *const TITLES[] = {"", "microphone", "apps", "format", "language", "keys", "delete", "save a copy as", "share", "shared"};
+    static const char *const TITLES[] = {"", "microphone", "apps", "format", "language", "keys", "delete", "save a copy as", "share", "shared", "transcribe"};
     int n = popup_count(v);
     char row[320];
     int wid = 0;
@@ -614,19 +617,23 @@ static void draw_popup(tb_term *t, tb_rect screen, const tb_view *v, tb_hits *hi
     int lead = v->popup == TB_POP_SHARE ? 1 : 0;
     if (lead) wid = (int)sizeof SHARE_NOTE - 1;
     char confirm[300];
-    if (v->popup == TB_POP_CONFIRM_DELETE) {
+    static const char AGAIN_NOTE[] = "The current transcript and the names you gave are replaced.";
+    bool ask = v->popup == TB_POP_CONFIRM_DELETE || v->popup == TB_POP_CONFIRM_TRANSCRIBE;
+    if (ask) {
         char nm[128];
         tbv_copy_cells(nm, sizeof nm, v->confirm_name ? v->confirm_name : "this recording", 100);
-        snprintf(confirm, sizeof confirm, "Move \"%s\" to the trash?", nm);
+        if (v->popup == TB_POP_CONFIRM_DELETE) snprintf(confirm, sizeof confirm, "Move \"%s\" to the trash?", nm);
+        else snprintf(confirm, sizeof confirm, "Write \"%s\" down again?", nm);
         wid = tb_utf8_cells(confirm);
+        if (v->popup == TB_POP_CONFIRM_TRANSCRIBE) wid = imax(wid, (int)sizeof AGAIN_NOTE - 1);
         n = 2;
     }
-    for (int i = 0; i < n && v->popup != TB_POP_CONFIRM_DELETE; i++) {
+    for (int i = 0; i < n && !ask; i++) {
         popup_row(row, sizeof row, v, i);
         wid = imax(wid, tb_utf8_cells(row));
     }
     wid = imax(wid, 36);
-    int w = imin(wid + 6, screen.w - 2), h = imin(n + lead + 2, screen.h - 2);
+    int w = imin(wid + 6, screen.w - 2), h = imin(n + lead + 2 + (v->popup == TB_POP_CONFIRM_TRANSCRIBE ? 1 : 0), screen.h - 2);
     if (w < 8 || h < 3) return;
     tb_rect r = {screen.x + (screen.w - w) / 2, screen.y + (screen.h - h) / 2, w, h};
     tbv_clear(t, r);
@@ -635,9 +642,14 @@ static void draw_popup(tb_term *t, tb_rect screen, const tb_view *v, tb_hits *hi
     tbv_hit_top(hits, r, TB_H_NONE, 0);
     tb_box(t, r, TB_C_ACCENT, TITLES[v->popup], tb_grad(0.35f), tb_grad(0.95f));
     tb_rect in = tbv_inner(r);
-    if (v->popup == TB_POP_CONFIRM_DELETE) {
+    if (ask) {
         tb_text(t, in, in.x + 1, in.y, confirm, TB_C_TEXT, 0);
-        if (in.h > 1) tb_text(t, in, in.x + 1, in.y + 1, "Delete again to confirm, Esc to cancel", TB_C_DIM, 0);
+        if (v->popup == TB_POP_CONFIRM_TRANSCRIBE) {
+            if (in.h > 1) tb_text(t, in, in.x + 1, in.y + 1, AGAIN_NOTE, TB_C_TEXT, 0);
+            if (in.h > 2) tb_text(t, in, in.x + 1, in.y + 2, "t or Enter to confirm, Esc to cancel", TB_C_DIM, 0);
+        } else if (in.h > 1) {
+            tb_text(t, in, in.x + 1, in.y + 1, "Delete again to confirm, Esc to cancel", TB_C_DIM, 0);
+        }
         return;
     }
     if (lead && in.h > 0) {
