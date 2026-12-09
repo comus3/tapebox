@@ -83,8 +83,12 @@ Server = https://raw.githubusercontent.com/comus3/arch-repo/main/$arch
 
 ```
 sudo pacman -Sy tapebox
-tapebox-models        # downloads the speech models once (1.7 GB)
+sudo pacman -S ggml-vulkan    # transcription on the GPU: ggml-vulkan (any card) or ggml-cuda (NVIDIA)
+tapebox-models                # downloads the speech models once (1.7 GB)
 ```
+
+Without a GPU package Whisper runs on the CPU. A 20 s clip with large-v3-turbo, model loading included,
+on my machine: CUDA 1.6 s, Vulkan 3.1 s (same RTX 5060 Ti), CPU (Ryzen 7 7700X) 10.5 s.
 
 Updates come with `pacman -Syu`. Rather build it yourself? `cd packaging && makepkg -si`.
 

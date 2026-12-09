@@ -1,13 +1,16 @@
 # Maintainer: comus3 <120224883+comus3@users.noreply.github.com>
 pkgname=tapebox
-pkgver=0.4.1
+pkgver=1.0.0
 pkgrel=1
 pkgdesc="Audio recorder for calls on PipeWire: microphone, call and other sounds on a mixer, local transcription with speakers"
 arch=('x86_64')
 url="https://github.com/comus3/tapebox"
 license=('GPL-3.0-or-later')
 depends=('libpipewire' 'libsndfile' 'whisper-cpp' 'ggml' 'libsamplerate' 'onnxruntime-cpu')
-optdepends=('libnotify: desktop notifications (--notify)'
+optdepends=('ggml-vulkan: transcription on AMD, Intel or NVIDIA cards (Vulkan)'
+            'ggml-cuda: transcription on NVIDIA cards (CUDA, fastest there)'
+            'ggml-hip: transcription on AMD cards (ROCm)'
+            'libnotify: desktop notifications (--notify)'
             'glib2: gio trash (deleting from tapebox ui)'
             'xdg-utils: xdg-open (open the folder from tapebox ui)'
             'wl-clipboard: wl-copy (copy a transcript from tapebox ui)'

@@ -1,0 +1,23 @@
+name: build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      # LeakSanitizer needs ptrace
+      options: --cap-add=SYS_PTRACE
+    steps:
+      - name: Dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git pipewire libpipewire libsndfile whisper-cpp ggml \
+            libsamplerate onnxruntime-cpu python
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make -j"$(nproc)"
+      - name: Test
+        run: make check
