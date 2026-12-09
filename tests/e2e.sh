@@ -322,7 +322,7 @@ sleep 0.8; t stop >/dev/null
 check the_pause_is_not_in_the_first_part 'near "$(seconds "$T/rec/Paused rates.flac")" 0.8 0.45'
 # started before the engine knows the rate (the key, with no engine running): one file at the right rate
 pw-metadata -n settings 0 clock.force-rate 44100 >/dev/null
-t quit >/dev/null; wait_until 5 "! kill -0 $engine_pid 2>/dev/null"
+t quit >/dev/null; wait_until 5 "dead $engine_pid"
 OUT=$(t start "Cold"); engine_pid=$(field "$(t status --json)" pid)
 sleep 1.2; t stop >/dev/null
 check cold_start_one_file '[ -f "$T/rec/Cold.flac" ] && [ ! -e "$T/rec/Cold part 2.flac" ] && [ "$(ls "$T/rec" | grep -c "^Cold")" = 1 ]'
@@ -367,7 +367,7 @@ t set transcribe off >/dev/null
 # one does with the live files: removes them. It notes whether the tap files were still there when .done
 # came (the engine must leave them to a living follower). It never outlives the test: it also leaves when
 # the engine it follows is gone, when the scratch directory is, and after 60 s whatever happens.
-t quit >/dev/null; wait_until 5 "! kill -0 $engine_pid 2>/dev/null"
+t quit >/dev/null; wait_until 5 "dead $engine_pid"
 mkdir -p "$T/stub" "$live"
 cat >"$T/stub/tapebox-scribe" <<EOF
 #!/bin/sh
@@ -426,7 +426,7 @@ t start "Live M" >/dev/null; wait_until 5 "recorded 1.2"; t set transcribe on >/
 check live_on_midway_written_down_at_stop 'wait_until 3 "[ \"\$(classic_lines \"Live M\")\" = 1 ]" && ! grep -qF -- "--follow $T/rec/Live M.flac" "$T/stub.log" && no_live "Live M"'
 live_start "Live F"; t quit force >/dev/null
 check live_quit_force_marks_done 'wait_until 3 "[ -e \"$T/stub.done.Live F\" ]" && grep -q "^ok " "$T/stub.done.Live F"'
-wait_until 5 "! kill -0 $engine_pid 2>/dev/null"
+wait_until 5 "dead $engine_pid"
 # a name whose live files are still there (an earlier follower reading them): this recording is not
 # tapped (the files are left alone) and is written down at the end instead
 printf keep >"$live/Live G.mic.raw"
@@ -441,7 +441,7 @@ wait_until 4 "t status --json | grep -q \"/Live R part 2.flac\""; wait_until 5 "
 check live_rotation_one_follower_per_part 'wait_until 3 "[ -e \"$T/stub.done.Live R part 2\" ]" && [ "$(grep -cF -- "--follow $T/rec/Live R.flac " "$T/stub.log")" = 1 ] && [ "$(grep -cF -- "--follow $T/rec/Live R part 2.flac " "$T/stub.log")" = 1 ] && grep -q "^ok " "$T/stub.done.Live R" && grep -q "^ok " "$T/stub.done.Live R part 2"'
 pw-metadata -n settings 0 clock.force-rate 0 >/dev/null
 wait_until 4 "[ \"\$(field \"\$(t status --json)\" rate)\" = 48000 ]"
-t quit >/dev/null; wait_until 5 "! kill -0 $engine_pid 2>/dev/null"
+t quit >/dev/null; wait_until 5 "dead $engine_pid"
 touch -d '2 days ago' "$live/old.mic.raw"; touch "$live/new.mic.raw"
 export TAPEBOX_SCRIBE=$T/stub/other-scribe
 t status >/dev/null; engine_pid=$(field "$(t status --json)" pid)
@@ -460,7 +460,7 @@ check live_done_unwritable_stops_follower 'wait_until 3 "dead $(stub_pid "Live J
 rm -f "$live"; mv "$T/live.away" "$live"; rm -f "$live/Live J".*
 unset TAPEBOX_SCRIBE
 t set transcribe off >/dev/null
-t quit >/dev/null; wait_until 5 "! kill -0 $engine_pid 2>/dev/null"
+t quit >/dev/null; wait_until 5 "dead $engine_pid"
 t status >/dev/null; engine_pid=$(field "$(t status --json)" pid)
 
 # ---- toggle, the formats, the finished-file tools
@@ -488,7 +488,7 @@ check convert_bad_extension '! t convert "$F1" "$T/rec/copy.txt" 2>/dev/null'
 t start >/dev/null; sleep 1.0
 FT=$(field "$(t status --json)" file)
 kill -TERM "$engine_pid"
-check engine_gone_on_term 'wait_until 5 "! kill -0 $engine_pid 2>/dev/null"'
+check engine_gone_on_term 'wait_until 5 "dead $engine_pid"'
 check file_finished_on_term 'near "$(seconds "$FT")" 1.0 0.4 && near "$(tone "$FT" 440 L)" 0.20 0.03'
 check socket_removed '[ ! -e "$T/tb/engine.sock" ]'
 
@@ -533,7 +533,7 @@ sleep 0.5
 t stop >/dev/null
 check quiet_sees_idle 'wait_until 5 "grep -q \"\\\"ev\\\":\\\"state\\\",\\\"state\\\":\\\"idle\\\"\" $T/quiet.out || grep \"ev.:.state\" $T/quiet.out | tail -1 | grep -q idle"'
 check quiet_gets_no_levels '! grep -q "\"ev\":\"lv\"" "$T/quiet.out" && grep -q "\"ev\":\"state\"" "$T/quiet.out"'
-check engine_leaves_despite_quiet_watcher 'wait_until 5 "! kill -0 $engine_pid 2>/dev/null"'
+check engine_leaves_despite_quiet_watcher 'wait_until 5 "dead $engine_pid"'
 check quiet_watcher_sees_eof 'wait_until 3 "dead $quiet_pid"'
 kill $quiet_pid 2>/dev/null; wait $quiet_pid 2>/dev/null
 
@@ -565,7 +565,7 @@ check bar_alive_to_the_end '! dead $bar_pid && [ ! -s "$T/bar.err" ]'
 kill $bar_pid 2>/dev/null
 check bar_exits_on_term 'wait_until 3 "dead $bar_pid"'
 wait $bar_pid 2>/dev/null
-check bar_did_not_keep_engine 'wait_until 5 "! kill -0 $engine_pid 2>/dev/null"'
+check bar_did_not_keep_engine 'wait_until 5 "dead $engine_pid"'
 
 # ---- the bar ends at once on SIGTERM whatever it is doing (no engine: it waits for the socket)
 for i in 1 2 3 4 5 6 7 8; do
@@ -673,13 +673,13 @@ rm -f "$T/tb/scribe.json"
 # ---- nobody needs it: the engine leaves by itself
 t status >/dev/null
 engine_pid=$(field "$(t status --json)" pid)
-check engine_leaves_when_idle 'wait_until 5 "! kill -0 $engine_pid 2>/dev/null"'
+check engine_leaves_when_idle 'wait_until 5 "dead $engine_pid"'
 t start >/dev/null
 engine_pid=$(field "$(t status --json)" pid)
 sleep 1.5
 check engine_stays_while_recording 'kill -0 $engine_pid 2>/dev/null'
 t stop >/dev/null
-check quit 't status >/dev/null && t quit >/dev/null && wait_until 5 "! kill -0 $engine_pid 2>/dev/null"'
+check quit 't status >/dev/null && t quit >/dev/null && wait_until 5 "dead $engine_pid"'
 engine_pid=
 
 check no_sanitizer_report '! grep -q -E "AddressSanitizer|runtime error|LeakSanitizer" "$T/tb/engine.log" "$T"/tone.*.log'
