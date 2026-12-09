@@ -1,13 +1,32 @@
 # tapebox
 
-A call recorder for Linux (PipeWire). You hit record, it grabs your mic and the call, and when you stop
-you get the audio, a transcript with who said what, and a page you can send to people who missed it.
+Record a call on Linux, then send everyone a single HTML file with the audio and a transcript that
+says who said what. They open it, click any line, and hear that moment of the call.
 
-I built it because I wanted to record my meetings on Linux without sending the audio to some random
-cloud, and nothing did mic + call + transcript + "send it to the team" in one go. Everything runs on
-your machine.
+![tapebox share: the page made from a recording, playing, the transcript line lighting up, a click on a later line jumping to it](docs/share.gif)
 
-## What it looks like
+That page is the part I'm proudest of. People who missed the meeting don't need an app, an account or a
+link that expires: it's one file of about 17 MB per hour, it plays offline in any browser (phones too),
+and it goes through mail, Slack, Teams, Drive or a USB stick. In the page you can search the transcript
+(`/`), show only one speaker's lines, and jump around with the waveform or the arrow keys.
+
+I wanted to record my meetings on Linux without sending the audio to some cloud, and nothing did mic +
+call + transcript + "send it to the team" in one go. Here the recording, the transcription and the page
+all happen on your machine.
+
+From the command line:
+
+```
+tapebox start                 # records your mic + the call (Discord, Meet, anything using a mic)
+tapebox stop                  # prints the recording's file name
+tapebox transcribe REC        # local Whisper, tells the voices apart
+tapebox share REC             # REC.html next to the recording (+ an MP4 and subtitles)
+```
+
+Or press S in the terminal UI, or Share in the window. With `tapebox set transcribe on` every recording
+gets transcribed when you stop. To send only a part, use `--from 12:30 --to 18:00`.
+
+## The recorder
 
 The terminal UI (`tapebox ui`):
 
@@ -21,33 +40,28 @@ Live transcription, the text shows up while you talk (sped up 2.5x here, smalles
 
 ![live transcription: lines marked live appear during a two-person call, then the final transcript with Me and Call](docs/live.gif)
 
-`tapebox share`, one HTML file with the audio and the transcript, click a line to jump there. It's light
-(about 17 MB for an hour of meeting), opens on any device with a browser (phone too), no app, no account,
-no internet needed. Just send the file:
-
-![tapebox share: the page made from a recording, playing, the transcript line lighting up, a click on a later line jumping to it](docs/share.gif)
-
 (The voices in these are public domain LibriVox readings plus a fake demo meeting. `docs/shoot/` remakes
 the GIFs in a headless session.)
 
 ## What it does
 
-- **3 channels, 3 faders**: your mic, the call, and everything else (music, games... muted by default so
-  a call recording stays a call recording).
-- **The call is grabbed from the app itself**, not from your speakers. By default "the call" is any app
-  that's using a mic right now (Discord, Meet in a browser, a game with voice chat). You can also pin apps.
-- **One file out**: FLAC, WAV, Opus or MP3, through a limiter so it doesn't clip. Optionally one extra
-  file per channel if you want to edit later.
-- **Transcription, local**: Whisper (whisper.cpp) on your GPU if you have one, else CPU. It can run
-  live while you record and then does a proper pass when you stop.
-- **Who said what**: it tells the voices apart, even several people on the same call track. Rename a
-  voice once and it remembers it next time.
-- **Share**: an offline HTML page, an MP4 with subtitles burned in, and SRT/VTT.
-- **Two UIs + CLI**: terminal UI, GTK 4 window, plain commands for key binds, and a waybar module. They
-  all talk to the same engine so you can have them all open at once.
+- A fader each for your mic, the call, and everything else. "Everything else" (music, games...) is muted
+  by default.
+- The call audio comes straight from the app instead of your speakers, so the rest of what your PC plays
+  goes to the "everything else" fader. By default "the call" is any app using a mic right now (Discord, Meet in a browser, a game
+  with voice chat), and you can pin apps too.
+- You get one file, FLAC, WAV, Opus or MP3, through a limiter so it doesn't clip. If you want to edit
+  later, it can also write one file per channel.
+- Transcription runs locally with whisper.cpp, on the GPU if you have one. It can go live while you
+  record, then does a proper pass when you stop.
+- It tells voices apart, even several people on the same call track. Name a voice once and it
+  recognizes it in later recordings.
+- Sharing gives you an offline HTML page, an MP4 with burned-in subtitles, or SRT/VTT.
+- There's a terminal UI, a GTK 4 window, plain commands for key binds and a waybar module. They all
+  talk to the same engine, so you can have them all open at once.
 
-Real test: a 57 min meeting with 4 people on Google Meet, transcribed in a few minutes on an RTX 5060 Ti,
-all 4 voices split right, sent to everyone as one 16 MB HTML file.
+The biggest real test so far: a 57 min Google Meet with 4 people. Transcribing took a few minutes on an
+RTX 5060 Ti, all 4 voices were split right, and everyone got the recap as one 16 MB HTML file.
 
 ## Install
 
@@ -117,12 +131,13 @@ N rename a voice   S share        ? help     q quit (recording keeps going)
 
 Mouse works too: click buttons, drag faders, click the waveform to seek.
 
-While you record, the first row of the list is the recording being made ("* Recording now", with its length).
-It is selected by itself and shows the live transcript; click another row to read that recording, click the
-first row (or press Up above the newest) to come back. `t` on that row never touches another recording: it turns
-"transcribe" on if it was off, so the recording is written down when you stop (live text starts with the next
-recording: the live follower only starts with a recording). `t` on a recording that already has a transcript asks
-before it writes it again (the text and the names you gave are replaced).
+While you record, the top row of the list is the recording in progress ("* Recording now"). It's selected
+on its own and shows the live transcript. Click another row to read an older recording, and click the top
+row (or press Up past the newest) to get back.
+
+Pressing `t` on the top row turns transcription on if it was off, and the recording gets transcribed when
+you stop. Live text only starts with the next recording, since it can't join one halfway. On a recording
+that already has a transcript, `t` asks first, because it replaces the text and the names you gave.
 
 ### GTK window
 
@@ -140,17 +155,21 @@ tapebox set transcribe.language fr     # or auto
 You get `NAME.transcript.txt` (to read) and `NAME.transcript.json` next to the recording. Nothing leaves
 your computer.
 
-- **Model**: Whisper large-v3-turbo by default. On the GPU it's fast (57 min in a few minutes on a 5060 Ti).
-  On CPU it works, just slower.
-- **Live**: with `transcribe on` the text shows up about 10-20 s after it's said, then gets replaced by the
-  full pass when you stop. On CPU live uses a small model so it keeps up.
-- **Who's who**: if you turn on "one file per channel", it knows for sure what's you and what's the call.
-  Inside one track (like 3 people on the call) it separates the voices by ear. In my tests that's 94-99% of
-  the talking time given to the right person. Cross talk is the hard part.
-- **Names**: rename a voice in the UI (N in the terminal, click the speaker in the window) or with
-  `tapebox transcribe --name REC call-1 Jeremy --remember`. With `--remember` it'll recognize that voice in
-  later recordings (it stores numbers, not audio, in `~/.local/share/tapebox/voices.json`).
-- **Tip**: `--prompt "Jeremy, Tapebox"` helps it spell names right.
+The default model is Whisper large-v3-turbo. On a 5060 Ti a 57 min meeting takes a few minutes; on CPU
+it works, just slower.
+
+With `transcribe on`, live text shows up 10-20 s after it's said and gets replaced by the full pass when you
+stop. On CPU, live mode uses a small model so it can keep up.
+
+If you turn on "one file per channel", it knows for sure which lines are you and which are the call. Inside
+one track (say 3 people on the call) it separates voices by ear: in my tests 94-99% of the talking time went
+to the right person. It does worse when people talk over each other.
+
+Rename a voice in the UI (N in the terminal, click the speaker in the window) or with
+`tapebox transcribe --name REC call-1 Jeremy --remember`. With `--remember` it recognizes that voice in later
+recordings. It stores a voiceprint (a list of numbers, no audio) in `~/.local/share/tapebox/voices.json`.
+
+`--prompt "Jeremy, Tapebox"` helps it spell names right.
 
 ## Sharing
 
@@ -159,12 +178,11 @@ tapebox share "Recording 2026-12-08 14.00.00.flac"
 tapebox share REC --from 12:30 --to 18:00      # only a part
 ```
 
-- **`NAME.html`**: one file, audio inside, transcript that follows along, click a line to jump. Light, about
-  17 MB for an hour, so it goes through mail, Slack, Teams, Drive, whatever. Opens offline in any browser, on a
-  laptop or a phone, nothing to install. Just send the file.
-- **`NAME.mp4`**: a video with the subtitles burned in, for chats. Needs ffmpeg. Discord's free limit is
-  10 MB (about 20 min), so use `--from`/`--to` for long calls.
-- **`NAME.srt` / `NAME.vtt`**: plain subtitles.
+- `NAME.html` has the audio inside and a transcript that follows along. At about 17 MB an hour it fits
+  through mail, Slack, Teams or Drive.
+- `NAME.mp4` is a video with the subtitles burned in, for chats (needs ffmpeg). Discord's free limit is
+  10 MB, about 20 min, so cut long calls with `--from`/`--to`.
+- `NAME.srt` / `NAME.vtt` are plain subtitles.
 
 `--html`, `--video`, `--subtitles` to pick, `--out DIR` to put them somewhere else, `--open` to open the
 page right after.
@@ -192,9 +210,8 @@ page right after.
 - One small engine (`tapebox engine`) sits on PipeWire as a node with inputs for mic, call and other. It
   watches the audio graph and plugs the right apps in itself, like a patch bay. It starts when you need it
   and quits a few seconds after you're done.
-- Everything comes into one node, so mic and call stay in sync, no drift.
-- It doesn't turn your mic on just to show a meter. The mic is only opened when you record (or when a call
-  already has it open).
+- Everything comes into that one node, so mic and call can't drift apart.
+- The mic only opens when you record, or when a call already has it open. Showing a meter won't turn it on.
 - Bluetooth headsets switch to headset mode while recording and back after.
 - Recording never waits on the disk. If the sample rate changes mid-call (BT headset joins), it keeps going
   in `Name part 2`.
