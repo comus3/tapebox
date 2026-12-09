@@ -1,6 +1,6 @@
 # tapebox
 
-A call recorder for Linux (PipeWire). You hit record, it grabs your mic and the call, and when you stop
+A audio recorder for Linux (PipeWire). You hit record, it grabs your mic and the call or the app sounds, and when you stop
 you get the audio, a transcript with who said what, and a page you can send to people who missed it.
 
 I built it because I wanted to record my meetings on Linux without sending the audio to some random
@@ -185,9 +185,8 @@ page right after.
 - One small engine (`tapebox engine`) sits on PipeWire as a node with inputs for mic, call and other. It
   watches the audio graph and plugs the right apps in itself, like a patch bay. It starts when you need it
   and quits a few seconds after you're done.
-- Everything comes into one node, so mic and call stay in sync, no drift.
-- It doesn't turn your mic on just to show a meter. The mic is only opened when you record (or when a call
-  already has it open).
+- Everything comes into one node, so mic and call stay in sync.
+- The mic is only opened when you record (or when a call already has it open).
 - Bluetooth headsets switch to headset mode while recording and back after.
 - Recording never waits on the disk. If the sample rate changes mid-call (BT headset joins), it keeps going
   in `Name part 2`.
