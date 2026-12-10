@@ -2,7 +2,7 @@
 
 [![build and test](https://github.com/comus3/tapebox/actions/workflows/ci.yml/badge.svg)](https://github.com/comus3/tapebox/actions/workflows/ci.yml)
 
-Record a call on Linux, then send everyone a single HTML file with the audio and a transcript that
+tapebox is a meeting and call recorder for Linux. Record a call, then send everyone a single HTML file with the audio and a transcript that
 says who said what. They open it, click any line, and hear that moment of the call.
 
 ![tapebox share: the page made from a recording, playing, the transcript line lighting up, a click on a later line jumping to it](docs/share.gif)
