@@ -241,4 +241,8 @@ OK, that part's on you.
 
 This is my personal tool that I'm sharing as is. PRs welcome, no support promises.
 
-GPL-3.0-or-later.
+## License
+
+Copyright (C) 2026 Côme Plantin-Carrenard
+
+GPL-3.0-or-later. See LICENSE.
