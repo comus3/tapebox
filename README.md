@@ -2,8 +2,14 @@
 
 [![build and test](https://github.com/comus3/tapebox/actions/workflows/ci.yml/badge.svg)](https://github.com/comus3/tapebox/actions/workflows/ci.yml)
 
-Record a call on Linux, then send everyone a single HTML file with the audio and a transcript that
+tapebox is a meeting and call recorder for Linux. Record a call, then send everyone a single HTML file with the audio and a transcript that
 says who said what. They open it, click any line, and hear that moment of the call.
+
+Recording in the terminal UI (`tapebox ui`):
+
+![tapebox ui: a call recorded in the terminal, with the turning cassette logo, the mix and the mixer's level meters](docs/tui.gif)
+
+What everyone gets afterwards (`tapebox share`):
 
 ![tapebox share: the page made from a recording, playing, the transcript line lighting up, a click on a later line jumping to it](docs/share.gif)
 
@@ -30,15 +36,9 @@ gets transcribed when you stop. To send only a part, use `--from 12:30 --to 18:0
 
 ## The recorder
 
-The terminal UI (`tapebox ui`):
-
-![tapebox ui: a call recorded in the terminal, with the turning cassette logo, the mix and the mixer's level meters](docs/tui.gif)
-
-The GTK window (`tapebox gui`), same recorder, adapts to whatever size you give it:
-
-![tapebox gui: a call recorded in the glass-themed window, the cassette turning, the mix in lanes, then the window narrowed to two columns and widened again](docs/gui.gif)
-
-Live transcription, the text shows up while you talk (sped up 2.5x here, smallest model on CPU):
+The terminal UI is the one at the top. There's also a GTK window (`tapebox gui`), same recorder, that
+adapts to whatever size you give it. Here it is with live transcription, the text shows up while you talk
+(sped up 2.5x, smallest model on CPU):
 
 ![live transcription: lines marked live appear during a two-person call, then the final transcript with Me and Call](docs/live.gif)
 
