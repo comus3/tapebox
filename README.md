@@ -67,7 +67,49 @@ RTX 5060 Ti, all 4 voices were split right, and everyone got the recap as one 16
 
 ## Install
 
-Arch: I keep a small signed repo with my packages. Trust the key once and add it to pacman:
+| System | How | Transcription |
+|---|---|---|
+| Arch | pacman, my signed repo | yes, CPU or GPU |
+| Ubuntu 24.04 and newer | apt, my signed repo | yes, CPU only |
+| Debian 13 | apt, my signed repo | yes, CPU only |
+| Fedora | from source | build whisper.cpp first |
+
+It needs PipeWire (most desktops already run it) and the packages are for x86_64. The `.deb` needs a CPU with
+AVX2, so roughly 2013 or later. Every push is built and tested on Arch, Debian 13, Ubuntu 24.04, Ubuntu 26.04 and
+Fedora. I run it on Arch; on the others the tests run on fake mics and fake calls, so if
+something is off with your real setup, open an issue.
+
+### Ubuntu and Debian
+
+The packages are signed with my key. Download the key once and check it's the right one:
+
+```
+sudo apt install curl gpg
+sudo curl -fsSL -o /etc/apt/keyrings/comus3.gpg https://raw.githubusercontent.com/comus3/apt-repo/main/comus3.gpg
+gpg --show-keys /etc/apt/keyrings/comus3.gpg      # should show 4BDE3930551EC3D27840CE0A7702B773B70EA306
+```
+
+Add the repo. `signed-by` makes apt accept only packages signed with that key from it, and the key counts
+for nothing else on your system:
+
+```
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/comus3.gpg] https://raw.githubusercontent.com/comus3/apt-repo/main ./" | sudo tee /etc/apt/sources.list.d/tapebox.list
+```
+
+Install it:
+
+```
+sudo apt update
+sudo apt install tapebox
+tapebox-models                # downloads the speech models once (1.7 GB)
+```
+
+Updates come with `sudo apt upgrade`. To remove the repo, delete `/etc/apt/sources.list.d/tapebox.list` and
+`/etc/apt/keyrings/comus3.gpg`.
+
+### Arch
+
+Same key. Trust it once and add the repo to pacman:
 
 ```
 curl -fsSLO https://raw.githubusercontent.com/comus3/arch-repo/main/comus3.gpg
@@ -94,7 +136,7 @@ on my machine: CUDA 1.6 s, Vulkan 3.1 s (same RTX 5060 Ti), CPU (Ryzen 7 7700X) 
 
 Updates come with `pacman -Syu`. Rather build it yourself? `cd packaging && makepkg -si`.
 
-From source:
+### From source (Fedora, or any of the others)
 
 ```
 make                  # needs gcc, pkg-config, libpipewire, libsndfile
@@ -112,8 +154,8 @@ sudo apt install build-essential pkg-config libpipewire-0.3-dev libsndfile1-dev
 sudo dnf install gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel
 ```
 
-That gets you everything except the transcription: none of them package a recent enough whisper.cpp. To
-have it too, build whisper.cpp first, then run tapebox's `make` again:
+That gets you everything except the transcription: none of them package a recent enough whisper.cpp (the
+`.deb` above has it built in). To have it too, build whisper.cpp first, then run tapebox's `make` again:
 
 ```
 sudo apt install git cmake libsamplerate0-dev      # Fedora: git cmake gcc-c++ libsamplerate-devel
