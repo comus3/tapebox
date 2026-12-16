@@ -2,9 +2,16 @@
 # Strict rules: strict.mk.
 #   make / make check / make install PREFIX=... / make install-flat DEST=dir   (BUILD=dir for the objects)
 #   the graphical window (gui/, Python + GTK 4) is installed with the rest; it is optional at run time
+#   make WERROR=1 : every warning is an error (what CI runs)
 #   make SCRIBE= : without the transcriber;  make VOICE= : the transcriber without the speaker model
 HERE := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 include $(HERE)strict.mk
+# Warnings stop the build only with WERROR=1 (development and CI): another compiler version warns about
+# other things, and that must not keep anybody from building a release.
+WERROR ?=
+ifeq ($(WERROR),)
+STRICT_CFLAGS := $(filter-out -Werror,$(STRICT_CFLAGS))
+endif
 
 BUILD ?= $(HERE)build
 DEST ?= $(HOME)/.local/lib/tapebox
@@ -13,9 +20,9 @@ DESTDIR ?=
 VERSION := $(shell cat $(HERE)VERSION)
 PKGS := libpipewire-0.3 sndfile
 # The transcriber (tapebox-scribe: `tapebox transcribe`) is a program of its own, so that the recorder
-# stays small: built when whisper.cpp and libsamplerate are installed, and with the speaker model
+# stays small: built when whisper.cpp (1.9.2 or newer) and libsamplerate are installed, and with the speaker model
 # (the voices inside one file told apart) when onnxruntime is too. SCRIBE= / VOICE= turn them off.
-SCRIBE ?= $(shell pkg-config --exists whisper samplerate && echo yes)
+SCRIBE ?= $(shell pkg-config --exists 'whisper >= 1.9.2' samplerate && echo yes)
 VOICE ?= $(if $(SCRIBE),$(shell pkg-config --exists libonnxruntime && echo yes))
 SCRIBE_PKGS := $(if $(SCRIBE),whisper samplerate sndfile $(if $(VOICE),libonnxruntime))
 # the libraries' headers are theirs to fix: system headers, so every strict warning stays on our own code
@@ -43,6 +50,7 @@ SCRIBE_HELPERS := $(if $(SCRIBE),splice)
 
 .PHONY: all check check-gui check-live install install-flat clean
 all: $(PROGRAMS:%=$(BUILD)/%)
+	@$(if $(SCRIBE),true,echo "tapebox: built without transcription (it needs whisper.cpp 1.9.2 or newer and libsamplerate, seen by pkg-config)")
 
 $(BUILD) $(BUILD)/san:
 	mkdir -p $@
@@ -111,7 +119,7 @@ check: $(TESTS:%=$(BUILD)/san/%) $(UI_TESTS:%=$(BUILD)/san/%) $(PLAY_TESTS:%=$(B
 	@TAPEBOX_BIN=$(BUILD)/san/tapebox TAPEBOX_TEST_BIN=$(BUILD)/san nice $(HERE)tests/e2e.sh
 	@TAPEBOX_BIN=$(BUILD)/san/tapebox nice $(HERE)tests/share.sh
 	@nice python3 -I $(HERE)tests/uifix.py $(BUILD)/san $(BUILD)/san
-	@$(if $(SCRIBE),TAPEBOX_BIN=$(BUILD)/san/tapebox TAPEBOX_TEST_BIN=$(BUILD)/san nice $(HERE)tests/scribe.sh,echo "tapebox: built without the transcriber (whisper.cpp or libsamplerate is not installed)")
+	@$(if $(SCRIBE),TAPEBOX_BIN=$(BUILD)/san/tapebox TAPEBOX_TEST_BIN=$(BUILD)/san nice $(HERE)tests/scribe.sh,echo "tapebox: built without the transcriber (whisper.cpp 1.9.2 or newer, or libsamplerate, is not installed)")
 	@$(if $(SCRIBE),TAPEBOX_BIN=$(BUILD)/san/tapebox TAPEBOX_TEST_BIN=$(BUILD)/san nice $(HERE)tests/live.sh,true)
 	@$(if $(SCRIBE),TAPEBOX_BIN=$(BUILD)/san/tapebox TAPEBOX_TEST_BIN=$(BUILD)/san nice $(HERE)tests/livepw.sh,true)
 	@$(MAKE) -s --no-print-directory -f $(HERE)Makefile BUILD=$(BUILD) check-gui

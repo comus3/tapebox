@@ -1,6 +1,6 @@
 # Maintainer: Côme Plantin-Carrenard <120224883+comus3@users.noreply.github.com>
 pkgname=tapebox
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Audio recorder for calls on PipeWire: microphone, call and other sounds on a mixer, local transcription with speakers"
 arch=('x86_64')

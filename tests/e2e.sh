@@ -342,10 +342,12 @@ t set other.mute on >/dev/null
 # models here, so it gives up at once and says so in its status file: what counts is that it ran)
 check transcribe_setting 't set transcribe on >/dev/null && t set transcribe.language fr >/dev/null && [ "$(field "$(t status --json)" language)" = fr ]'
 check transcribe_setting_refused '! t set transcribe.language "fr fr" 2>/dev/null'
+live=$HOME/.cache/tapebox/live
+# (a build without the transcriber has nothing to start, and makes no copy for it)
+if [ -x "$tb/tapebox-scribe" ]; then
 # the transcriber follows the recording while it is made: a 16 kHz mono copy of the microphone and of
 # the others (s16le) grows in the live folder, still while paused
 t start >/dev/null; t0=$(date +%s.%N); sleep 2.0
-live=$HOME/.cache/tapebox/live
 b=$(basename "$(field "$(t status --json)" file)"); b=${b%.*}
 size_of() { stat -c %s "$1" 2>/dev/null || echo 0; }
 s_mic=$(size_of "$live/$b.mic.raw"); el=$(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN { print b - a }')
@@ -360,6 +362,7 @@ check tap_still_while_paused '[ "$(size_of "$live/$b.mic.raw")" = "$s_paused" ] 
 t resume >/dev/null
 FT=$(saved "$(t stop)")
 check transcriber_started_after_recording 'wait_until 10 "grep -qF -- \"$(basename "$FT")\" \"$T/tb/scribe.json\" 2>/dev/null"'
+fi
 t set transcribe off >/dev/null
 
 # ---- live: the follower's lifecycle. A stub transcriber (TAPEBOX_SCRIBE) logs how it was called; as a
@@ -644,8 +647,10 @@ t stop >/dev/null
 # ---- status: how far behind the live transcript is (a real transcriber process stands behind the file),
 # only while the engine records (or holds paused) the recording it writes down
 mkdir -p "$T/sleepstub"
-cp /bin/sleep "$T/sleepstub/tapebox-scribe"
-"$T/sleepstub/tapebox-scribe" 60 & sleeper=$!
+# (a script, not a copy of sleep: where one program is all the coreutils, a copy under another name does not run)
+printf '#!/bin/sh\nn=0\nwhile [ $n -lt 600 ]; do sleep 0.1; n=$((n + 1)); done\n' >"$T/sleepstub/tapebox-scribe"
+chmod +x "$T/sleepstub/tapebox-scribe"
+"$T/sleepstub/tapebox-scribe" & sleeper=$!
 t start "Status L" >/dev/null
 sfile=$(field "$(t status --json)" file)
 scribe_json() { # scribe_json RECORDING MSG

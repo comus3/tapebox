@@ -494,7 +494,7 @@ static void draw_deck(tb_term *t, tb_rect r, const tb_view *v, tb_hits *hits)
         if (live) tbv_hit(hits, (tb_rect){bx, y, cw, 1}, TB_H_BUTTON, 1);
     }
     /* what it is doing, in words */
-    char line[300];
+    char line[TB_PATH + 64]; /* a whole file name and the words around it */
     if (y + 1 < last) {
         tb_rgb c = TB_C_DIM;
         if (rec) {

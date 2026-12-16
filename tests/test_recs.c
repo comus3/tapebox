@@ -174,17 +174,16 @@ static void test_scribe_live(void)
     CHECK(mkdtemp(tmpl) != NULL);
     char stub[256];
     snprintf(stub, sizeof stub, "%s/tapebox-scribe", tmpl);
-    FILE *in = fopen("/bin/sleep", "rb"), *out = fopen(stub, "wb");
-    CHECK(in && out);
-    char buf[8192];
-    size_t n;
-    while (in && out && (n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out);
-    if (in) fclose(in);
-    if (out) fclose(out);
+    /* a script, not a copy of sleep: where one program is all the coreutils, a copy under another name does not run */
+    FILE *out = fopen(stub, "w");
+    CHECK(out != NULL);
+    if (out) {
+        fputs("#!/bin/sh\nn=0\nwhile [ $n -lt 300 ]; do sleep 0.1; n=$((n + 1)); done\n", out);
+        fclose(out);
+    }
     chmod(stub, 0755);
     pid_t kid = 0;
-    char sec[] = "30";
-    char *argv[] = {stub, sec, NULL};
+    char *argv[] = {stub, NULL};
     CHECK(posix_spawn(&kid, stub, NULL, NULL, argv, environ) == 0);
     char json[512];
     snprintf(json, sizeof json, "{\"pid\":%ld,\"recording\":\"/x/a.flac\",\"state\":\"live\",\"percent\":0,\"seconds_done\":10,\"seconds_recorded\":52.4}", (long)kid);

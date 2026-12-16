@@ -3,9 +3,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
+#include <pipewire/pipewire.h>
+/* after pipewire.h: before PipeWire 1.2 or so this header uses struct spa_hook without declaring it */
 #include <pipewire/extensions/metadata.h>
 #include <pipewire/filter.h>
-#include <pipewire/pipewire.h>
 #include <poll.h>
 #include <signal.h>
 #include <spa/param/audio/format-utils.h>

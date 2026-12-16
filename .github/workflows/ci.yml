@@ -18,6 +18,37 @@ jobs:
             libsamplerate onnxruntime-cpu python
       - uses: actions/checkout@v4
       - name: Build
+        run: make -j"$(nproc)" WERROR=1
+      - name: Test
+        run: make check WERROR=1
+
+  # the other distributions, the way somebody builds it there: their compiler, their PipeWire
+  distros:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+          - image: ubuntu:24.04
+          - image: ubuntu:26.04
+          - image: fedora:latest
+    container:
+      image: ${{ matrix.image }}
+      options: --cap-add=SYS_PTRACE
+    steps:
+      - name: Dependencies
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates build-essential pkg-config \
+              libpipewire-0.3-dev libsndfile1-dev pipewire pipewire-bin python3
+          else
+            dnf install -y git gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel \
+              pipewire pipewire-utils python3 libasan libubsan
+          fi
+      - uses: actions/checkout@v4
+      - name: Build
         run: make -j"$(nproc)"
       - name: Test
         run: make check

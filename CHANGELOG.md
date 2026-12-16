@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-16)
+
+- Builds on Debian 13 and Ubuntu 24.04 (#1). Compiler warnings no longer stop a normal `make`, only
+  `make WERROR=1` (what CI runs). The warnings themselves are fixed too, and so is an include order that
+  broke the build on older PipeWire.
+- The transcription needs whisper.cpp 1.9.2 or newer. With an older one (Ubuntu 26.04 has 1.8.3) `make`
+  now builds the recorder without it and says so, and `make check` passes in that case.
+- CI also builds and tests on Debian, Ubuntu and Fedora.
+
 ## 1.0.0 (2026-12-09)
 
 Tested on a one-hour real meeting from start to finish; nothing in the format or the commands changes

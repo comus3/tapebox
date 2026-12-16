@@ -98,10 +98,32 @@ From source:
 
 ```
 make                  # needs gcc, pkg-config, libpipewire, libsndfile
-                      # + whisper.cpp, libsamplerate, onnxruntime for the transcription
-make install PREFIX=/usr/local
-scripts/tapebox-models
+                      # + whisper.cpp (1.9.2 or newer), libsamplerate, onnxruntime for the transcription
+sudo make install PREFIX=/usr/local
+tapebox-models        # only if you built the transcription
 ```
+
+What to install first:
+
+```
+# Debian 13, Ubuntu 24.04 and 26.04
+sudo apt install build-essential pkg-config libpipewire-0.3-dev libsndfile1-dev
+# Fedora
+sudo dnf install gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel
+```
+
+That gets you everything except the transcription: none of them package a recent enough whisper.cpp. To
+have it too, build whisper.cpp first, then run tapebox's `make` again:
+
+```
+sudo apt install git cmake libsamplerate0-dev      # Fedora: git cmake gcc-c++ libsamplerate-devel
+git clone --depth 1 -b v1.9.6 https://github.com/ggml-org/whisper.cpp
+cmake -S whisper.cpp -B whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF
+cmake --build whisper.cpp/build -j && sudo cmake --install whisper.cpp/build && sudo ldconfig
+```
+
+Telling voices apart inside one track also needs onnxruntime (`libonnxruntime-dev` on Debian 13 and
+Ubuntu 26.04).
 
 The GTK window is optional: it needs `python-gobject`, `gtk4` and GStreamer (`gst-plugins-base`,
 `gst-plugins-good`). `ffmpeg` is only needed for the MP4. Everything else works without them.
