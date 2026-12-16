@@ -39,8 +39,5 @@ package myself, follow my own releases and answer bugs in the BTS. I would be
 glad to do it within the Debian Deep Learning Team, who maintain whisper.cpp and
 onnxruntime, if the team wants it. I am not a Debian Developer and need a sponsor.
 
-Tapebox was written with a lot of help from an AI tool (Claude Code), including
-the C code, the share page and this packaging. I mention it because the
-project's 2026 resolution encourages saying so. I answer for the code: it
-is strict C17, with unit tests under ASan and UBSan and end-to-end tests on a
-private PipeWire.
+Tapebox was written with a lot of help from Claude Code. I designed it, test it
+on my own calls and maintain it.

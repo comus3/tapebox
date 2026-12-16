@@ -39,8 +39,8 @@ It links to libwhisper1 and libonnxruntime from the archive, which is why I also
 write to debian-ai@lists.debian.org. The packaging decisions and the known weak
 points are in packaging/debian/NOTES.md in the repository.
 
-I am the upstream author. The program and its packaging were written with a lot
-of help from an AI tool (Claude Code).
+I am the upstream author. Tapebox was written with a lot of help from Claude Code.
+I designed it, test it on my own calls and maintain it.
 
 Regards,
 -- 
