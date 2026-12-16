@@ -1,0 +1,9 @@
+usr/bin/tapebox
+usr/bin/tapebox-models
+usr/bin/tapebox-scribe
+usr/bin/tapebox-ui
+usr/share/doc/tapebox
+usr/share/man/man1/tapebox-models.1
+usr/share/man/man1/tapebox-scribe.1
+usr/share/man/man1/tapebox-ui.1
+usr/share/man/man1/tapebox.1

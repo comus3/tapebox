@@ -1,10 +1,10 @@
 #!/bin/sh
 # tapebox-gui: Tapebox's graphical window (GTK 4 through PyGObject), also `tapebox gui`, and what a bare
 # `tapebox` opens from a desktop. The window is the Python package tapeboxgui, installed beside the programs:
-# PREFIX/lib/tapebox/gui for `make install` (this file in PREFIX/bin), or DEST/gui for `make install-flat`
+# PREFIX/share/tapebox/gui for `make install` (this file in PREFIX/bin), or DEST/gui for `make install-flat`
 # (this file in DEST). Arguments go to the window: --theme glass|ice|FILE.css, --help.
 here=$(dirname "$(readlink -f "$0")")
-for gui in "$here/gui" "$here/../lib/tapebox/gui"; do
+for gui in "$here/gui" "$here/../share/tapebox/gui"; do
     [ -f "$gui/tapeboxgui/__main__.py" ] && break
 done
 # a message nobody sees is no message: with a terminal it goes there, from a launcher or a key bind to a
@@ -21,7 +21,7 @@ case " $* " in
         echo "usage: tapebox gui [--theme glass|ice|FILE.css]"; exit 0 ;;
 esac
 if [ ! -f "$gui/tapeboxgui/__main__.py" ]; then
-    fail "the window's files are not installed (looked in $here/gui and $here/../lib/tapebox/gui)"
+    fail "the window's files are not installed (looked in $here/gui and $here/../share/tapebox/gui)"
 fi
 if ! python3 -c 'import gi; gi.require_version("Gtk", "4.0")' 2>/dev/null; then
     fail "the window needs Python 3 with PyGObject and GTK 4 (python-gobject and gtk4); tapebox ui works without"

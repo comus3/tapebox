@@ -1,0 +1,13 @@
+#!/bin/sh
+# Real speech through the installed transcriber. The models are not in Debian and nothing is downloaded here:
+# skipped unless TAPEBOX_MODELS names a directory that has them.
+set -eu
+for m in ggml-tiny.bin ggml-silero-v6.2.0.bin speaker-resnet34.onnx; do
+    if [ ! -f "${TAPEBOX_MODELS:-/nonexistent}/$m" ]; then
+        echo "SKIP: no speech models (TAPEBOX_MODELS)"
+        exit 77
+    fi
+done
+b=$AUTOPKGTEST_TMP/build
+make BUILD="$b" SANITIZE= "$b/plain/splice"
+TAPEBOX_BIN=/usr/bin/tapebox TAPEBOX_TEST_BIN="$b/plain" tests/scribe.sh

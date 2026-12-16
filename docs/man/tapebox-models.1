@@ -1,0 +1,42 @@
+.\" The manual of tapebox-models (scripts/tapebox-models).
+.TH TAPEBOX-MODELS 1 "2026-12-16" "tapebox" "User Commands"
+.SH NAME
+tapebox\-models \- fetch the speech models for tapebox transcribe
+.SH SYNOPSIS
+.B tapebox\-models
+.RB [ \-\-help ]
+.SH DESCRIPTION
+.B tapebox\-models
+downloads the files
+.B tapebox transcribe
+works with, about 1.7 GB in total. It is the only part of tapebox that uses the network, and it runs only
+when you run it.
+.PP
+Each file is checked against a SHA\-256 sum before it gets its name. Files that are there and intact are
+left alone, and a download that was cut short goes on where it stopped. Needs
+.BR curl (1).
+.TP
+.I ggml\-large\-v3\-turbo.bin
+Whisper, all languages, the default (1.6 GB). From huggingface.co/ggerganov/whisper.cpp.
+.TP
+.I ggml\-tiny.bin
+Whisper, small and rough, for live text on the processor (78 MB). Same place.
+.TP
+.I ggml\-silero\-v6.2.0.bin
+Where somebody speaks (0.9 MB). From huggingface.co/ggml\-org/whisper\-vad.
+.TP
+.I speaker\-resnet34.onnx
+Whose voice it is (27 MB). From github.com/k2\-fsa/sherpa\-onnx.
+.SH ENVIRONMENT
+.TP
+.B TAPEBOX_MODELS
+The directory to put them in.
+.SH FILES
+.TP
+.I ~/.local/share/tapebox/models
+The default directory
+.RI ( $XDG_DATA_HOME/tapebox/models
+when that is set).
+.SH SEE ALSO
+.BR tapebox (1),
+.BR tapebox\-scribe (1)

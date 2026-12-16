@@ -36,18 +36,30 @@ bool tb_mkdirs(const char *path, unsigned mode)
     return stat(tmp, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+bool tb_dir_is_private(const char *path)
+{
+    struct stat st;
+    /* lstat: a link somebody put there is not a directory of ours, wherever it leads */
+    if (lstat(path, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != getuid()) return false;
+    return (st.st_mode & 077) == 0 || chmod(path, 0700) == 0;
+}
+
 bool tb_run_dir(char *out, size_t n, bool make)
 {
     const char *own = getenv("TAPEBOX_RUN_DIR"), *run = getenv("XDG_RUNTIME_DIR");
+    bool shared = false; /* in /tmp, where everybody can make a directory of that name first */
     int len;
     if (own && own[0] == '/')
         len = snprintf(out, n, "%s", own);
     else if (run && run[0] == '/')
         len = snprintf(out, n, "%s/tapebox", run);
-    else
+    else {
+        shared = true;
         len = snprintf(out, n, "/tmp/tapebox-%ld", (long)getuid());
+    }
     if (len < 0 || (size_t)len >= n) return false;
-    return !make || tb_mkdirs(out, 0700);
+    if (make && !tb_mkdirs(out, 0700)) return false;
+    return !shared || tb_dir_is_private(out) || (!make && access(out, F_OK) != 0);
 }
 
 bool tb_settings_path(char *out, size_t n, bool make_dir)

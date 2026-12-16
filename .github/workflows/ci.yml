@@ -52,3 +52,41 @@ jobs:
         run: make -j"$(nproc)"
       - name: Test
         run: make check
+
+  # the package for Debian itself (packaging/debian): source package, build, lintian, the tests of the installed package
+  debian-package:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:unstable
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates build-essential devscripts equivs \
+            lintian blhc autopkgtest
+      - uses: actions/checkout@v4
+      - name: Source package
+        run: |
+          git config --global --add safe.directory "$PWD"
+          version=$(dpkg-parsechangelog -l packaging/debian/changelog -S Version); version=${version%-*}
+          git archive --prefix="tapebox-$version/" HEAD | gzip -n > /tmp/tag.tar.gz
+          # the bug number is a placeholder until the Intent to Package is filed: any number, for lintian
+          ITP=1000000 packaging/debian/source-package.sh /tmp/pkg /tmp/tag.tar.gz
+      - name: Build
+        shell: bash
+        run: |
+          cd /tmp/pkg/tapebox-*/
+          mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control
+          set -o pipefail
+          dpkg-buildpackage -us -uc 2>&1 | tee /tmp/pkg/build.log
+      - name: lintian and blhc
+        run: |
+          cd /tmp/pkg
+          lintian -EvIL +pedantic --fail-on error,warning ./*.changes
+          blhc --all build.log
+      - name: autopkgtest
+        # 2: a test was skipped (the one that needs the speech models)
+        run: |
+          cd /tmp/pkg
+          rc=0; autopkgtest ./*.deb ./*.dsc -- null || rc=$?
+          [ "$rc" = 0 ] || [ "$rc" = 2 ]

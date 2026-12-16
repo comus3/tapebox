@@ -10,6 +10,7 @@ import json
 import math
 import os
 import pwd
+import stat
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -575,7 +576,14 @@ def socket_path(env: dict[str, str] | None = None) -> str:
         return f"{own}/engine.sock"
     if run.startswith("/"):
         return f"{run}/tapebox/engine.sock"
-    return f"/tmp/tapebox-{os.getuid()}/engine.sock"
+    shared = f"/tmp/tapebox-{os.getuid()}"
+    try:
+        st = os.lstat(shared)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():   # somebody else's: never talk to what is in it
+            return "/nonexistent/tapebox/engine.sock"
+    except OSError:
+        pass
+    return f"{shared}/engine.sock"
 
 
 def request(*words: str) -> bytes:

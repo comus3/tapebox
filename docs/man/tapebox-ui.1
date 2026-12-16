@@ -1,0 +1,61 @@
+.\" The manual of tapebox-ui: the keys are those of its help screen (src/uiview.c) and of README.md.
+.TH TAPEBOX-UI 1 "2026-12-16" "tapebox" "User Commands"
+.SH NAME
+tapebox\-ui \- the terminal interface of tapebox
+.SH SYNOPSIS
+.B tapebox\-ui
+.RB [ \-\-version | \-\-help ]
+.br
+.B tapebox ui
+.SH DESCRIPTION
+.B tapebox\-ui
+shows the mixer, the recordings, their transcripts and playback of
+.BR tapebox (1)
+in a terminal of at least 60 by 18 characters. The mouse works: buttons, faders, the waveform. Leaving it does not end a recording.
+.SH KEYS
+.TP
+.B r
+Record, stop.
+.TP
+.B p
+Pause.
+.TP
+.B n
+Name the next recording.
+.TP
+.BR f ", " s
+File format; one file per channel.
+.TP
+.B Tab
+Next panel.
+.TP
+.BR Left ", " Right
+Move the fader.
+.TP
+.BR m ", " M ", " a
+Mute; pick the microphone; pin applications to the call.
+.TP
+.BR Up ", " Down ", " Enter
+Pick a recording; play it.
+.TP
+.BR R ", " Delete ", " c
+Rename; move to the trash; save a copy in another format.
+.TP
+.BR t ", " T ", " g
+Transcribe; transcribe every new recording; language.
+.TP
+.BR N ", " S
+Rename a voice; share.
+.TP
+.BR ? ", " q
+Help; quit.
+.SH OPTIONS
+.TP
+.B \-\-version
+Print the version.
+.TP
+.BR \-h ", " \-\-help
+Print a summary.
+.SH SEE ALSO
+.BR tapebox (1),
+.BR tapebox\-gui (1)

@@ -1,0 +1,12 @@
+#!/bin/sh
+# The installed window opens on a virtual display and reports its state, with no PipeWire to talk to.
+set -eu
+export HOME="$AUTOPKGTEST_TMP" XDG_RUNTIME_DIR="$AUTOPKGTEST_TMP/run" GDK_BACKEND=x11 GSK_RENDERER=cairo
+mkdir -m 700 "$XDG_RUNTIME_DIR"
+tapebox gui --help
+rc=0
+TAPEBOX_GUI_TEST=1 timeout 20 xvfb-run -a tapebox-gui >"$AUTOPKGTEST_TMP/out" || rc=$?
+head -n 3 "$AUTOPKGTEST_TMP/out"
+# still open when the time was up, and it spoke
+[ "$rc" = 124 ]
+grep -q '^{' "$AUTOPKGTEST_TMP/out"

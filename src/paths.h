@@ -9,6 +9,8 @@
 
 /* TAPEBOX_RUN_DIR, else XDG_RUNTIME_DIR/tapebox, else /tmp/tapebox-UID; made (0700) when make is set */
 bool tb_run_dir(char *out, size_t n, bool make);
+/* a directory (not a link) of this user's that nobody else can enter; its mode is put right when it is ours */
+bool tb_dir_is_private(const char *path);
 /* TAPEBOX_SETTINGS, else XDG_CONFIG_HOME/tapebox/settings.conf, else HOME/.config/tapebox/settings.conf */
 bool tb_settings_path(char *out, size_t n, bool make_dir);
 /* mkdir -p */

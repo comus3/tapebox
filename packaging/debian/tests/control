@@ -1,0 +1,11 @@
+Tests: e2e
+Depends: @, @builddeps@
+Restrictions: allow-stderr
+
+Tests: window
+Depends: tapebox-gui, xvfb, xauth
+Restrictions: allow-stderr
+
+Tests: transcribe
+Depends: @, @builddeps@
+Restrictions: allow-stderr, skippable

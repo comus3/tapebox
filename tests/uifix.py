@@ -44,7 +44,9 @@ env.update(XDG_RUNTIME_DIR=f"{T}/run", PIPEWIRE_RUNTIME_DIR=f"{T}/run", HOME=f"{
            TAPEBOX_RUN_DIR=f"{T}/tb", TAPEBOX_SETTINGS=f"{T}/settings.conf", TAPEBOX_DIR=f"{T}/rec",
            TAPEBOX_LINGER_MS="700", TAPEBOX_BIN=STUB, TAPEBOX_UI_TEST="1", TAPEBOX_MODELS=f"{T}/no-models",
            TAPEBOX_VOICES=f"{T}/voices.json", TERM="xterm-256color", PATH=f"{T}/bin:" + env["PATH"],
-           ASAN_OPTIONS="detect_leaks=1:abort_on_error=0", UBSAN_OPTIONS="print_stacktrace=1",
+           # the slow unwinder: a libpipewire built without frame pointers (Debian) would end the stack before the
+           # function tests/lsan.supp names
+           ASAN_OPTIONS="detect_leaks=1:abort_on_error=0:fast_unwind_on_malloc=0", UBSAN_OPTIONS="print_stacktrace=1",
            LSAN_OPTIONS=f"suppressions={HERE}/tests/lsan.supp:print_suppressions=0")
 assert env["XDG_RUNTIME_DIR"] != f"/run/user/{os.getuid()}"
 procs = []
@@ -191,14 +193,17 @@ class UI:
         return r[-1] if r else ""
 
     def exited(self, secs=5):
-        try:
-            rc = self.p.wait(timeout=secs)
-        except subprocess.TimeoutExpired:
+        # the terminal is read meanwhile, as a real one does: a frame being written to a full one would hold the exit up
+        end = time.time() + secs
+        while self.p.poll() is None and time.time() < end:
+            self.pump(0.05)
+            time.sleep(0.01)
+        if self.p.poll() is None:
             self.p.kill()
             self.p.wait()
             return None
         self.pump(0.3)
-        return rc
+        return self.p.returncode
 
     def restored(self):
         return self.raw.endswith(b"\x1b[?25h\x1b[?1049l") or b"\x1b[?1049l" in self.raw[-80:]
@@ -555,7 +560,7 @@ try:
     check("the page holds the audio inside it", 'id="tb-audio"' in html and 'data-mime="audio/ogg; codecs=opus"' in html)
     check("the shared popup offers to open it", ui.wait("Open the page", 4) and ui.has("Open the folder") and ui.has("Copy the path"), ui.last[-600:])
     opened = open(f"{T}/open.log").read().count("start") if os.path.exists(f"{T}/open.log") else 0
-    time.sleep(0.4)  # the popup ignores keys for 0.3 s after it opens by itself
+    ui.pump(0.4)  # the popup ignores keys for 0.3 s after it opens by itself
     ui.send("\r", 0.3)
     check("Enter opens the page", until(lambda: (ui.pump(0.1), os.path.exists(f"{T}/open.log") and open(f"{T}/open.log").read().count("start") == opened + 1)[1], 5))
     ui.send("S", 0.4)
@@ -587,13 +592,13 @@ try:
     tb("quit")
     until(lambda: not os.path.exists(f"{T}/tb/engine.sock"), 5)
     ui = new_ui()
-    check("start for the engine", ui.wait("idle", 15))
-    time.sleep(1.5)  # a line that held for a moment: a stop, not a failing start
+    # "idle" is on the screen before the engine answers; and a terminal nobody reads would stop the program
+    check("start for the engine", ui.wait("idle", 15) and ui.gone("reconnecting", 15))
+    ui.pump(1.5)  # a line that held for a moment: a stop, not a failing start
     pid = status().get("pid", 0)
     tb("quit")
     check("the header says the engine stopped", ui.wait("engine stopped", 6) and ui.has("press r to start"))
-    time.sleep(4.0)
-    ui.pump(0.3)
+    ui.pump(4.3)
     check("and it is not started behind the user's back", not os.path.exists(f"{T}/tb/engine.sock") and not pid_alive(pid) and ui.has("engine stopped"))
     ui.send("r")
     check("the next request starts it and records", until(lambda: status().get("state") == "recording", 10))

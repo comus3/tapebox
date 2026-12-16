@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# CC_FOR_BUILD: a generator runs during the build, so a cross build needs the native compiler as well
+include /usr/share/dpkg/buildtools.mk
+export CC_FOR_BUILD
+
+# The upstream Makefile leaves the transcriber and the speaker model out when their libraries are missing.
+# Here that has to be an error.
+FEATURES = SCRIBE=yes VOICE=yes
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	dh_auto_build -- $(FEATURES)
+
+# without ASan and UBSan, which are slow on build machines and need ptrace for the leak check; upstream's CI has them
+override_dh_auto_test:
+	dh_auto_test -- SANITIZE= $(FEATURES)
+
+# LICENSEDIR: debian/copyright takes the place of /usr/share/licenses
+override_dh_auto_install:
+	dh_auto_install -- $(FEATURES) PREFIX=/usr LICENSEDIR=
+
+# the window's private modules are in the source package's directory, not in /usr/share/tapebox-gui
+override_dh_python3:
+	dh_python3
+	dh_python3 -ptapebox-gui /usr/share/tapebox/gui

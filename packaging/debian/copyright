@@ -1,0 +1,45 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tapebox
+Upstream-Contact: https://github.com/comus3/tapebox/issues
+Source: https://github.com/comus3/tapebox
+
+Files: *
+Copyright: 2026 Côme Plantin-Carrenard
+License: GPL-3.0-or-later
+
+Files: gui/io.github.comus3.Tapebox.metainfo.xml
+Copyright: 2026 Côme Plantin-Carrenard
+License: CC0-1.0
+
+Files: tests/data/voice-a1.opus
+       tests/data/voice-a2.opus
+       tests/data/voice-b.opus
+Copyright: none, dedicated to the public domain by the LibriVox readers
+License: public-domain
+ Passages of two readings of LibriVox's Short Poetry Collection 170 (2017),
+ https://archive.org/details/spc170_1708_librivox, published under the Public
+ Domain Mark 1.0: "Annabel Lee" by Edgar Allan Poe (1849), file
+ spc170_annabellee_lof, and "Amaryllis" by Edwin Arlington Robinson (1916), file
+ spc170_amaryllis_wt. LibriVox volunteers dedicate their recordings to the public
+ domain (https://librivox.org/pages/public-domain/). The poems are out of
+ copyright.
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it under
+ the terms of the GNU General Public License as published by the Free Software
+ Foundation, either version 3 of the License, or (at your option) any later
+ version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY
+ WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ .
+ On Debian systems, the full text of the GNU General Public License version 3 is
+ in /usr/share/common-licenses/GPL-3.
+
+License: CC0-1.0
+ To the extent possible under law, the author has waived all copyright and
+ related or neighboring rights to this file.
+ .
+ On Debian systems, the full text of the CC0 1.0 Universal license is in
+ /usr/share/common-licenses/CC0-1.0.

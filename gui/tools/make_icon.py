@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""make_icon.py OUTDIR: draws Tapebox's icon (a cassette with a record dot on its corner) at 48, 32, 16 px
-as OUTDIR/icon_48.png, icon_32.png, icon_16.png. Its output is committed as gui/icons/icon_*.png;
+"""make_icon.py OUTDIR: draws Tapebox's icon (a cassette with a record dot on its corner) at 128, 64, 48, 32, 16 px
+as OUTDIR/icon_128.png, icon_64.png... Its output is committed as gui/icons/icon_*.png;
 a package or a desktop session installs them as the icon."""
 import sys
 
@@ -53,6 +53,8 @@ for cx in (18.5, 29.5):
 disc(38.5, 11.5, 7.0, (205, 20, 20, 255), outline=(110, 0, 0, 255), w=0.6)
 disc(36.3, 9.3, 1.9, (255, 150, 150, 255))
 
+for size in (128, 64):
+    im.resize((size, size), Image.LANCZOS).save(f"{out}/icon_{size}.png")
 big = im.resize((48, 48), Image.LANCZOS)
 for size in (48, 32, 16):
     big.resize((size, size), Image.LANCZOS).save(f"{out}/icon_{size}.png")

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 Côme Plantin-Carrenard -->
+<component type="desktop-application">
+  <id>io.github.comus3.Tapebox</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Tapebox</name>
+  <summary>Record calls and meetings, write them down, share them</summary>
+  <developer id="io.github.comus3">
+    <name>Côme Plantin-Carrenard</name>
+  </developer>
+  <description>
+    <p>
+      Tapebox records your microphone, the call and, if you want, the other sounds of your computer. Each
+      has its own fader, and you get one file. The call is taken from the application itself, so the music
+      you play does not end up in it.
+    </p>
+    <p>
+      A recording can be transcribed on your own machine with Whisper, with who said what. It can then be
+      turned into one web page with the sound and the text in it, which opens in any browser without a
+      network.
+    </p>
+    <p>The speech models are a separate download of 1.7 GB, made once with the tapebox-models command.</p>
+  </description>
+  <launchable type="desktop-id">io.github.comus3.Tapebox.desktop</launchable>
+  <icon type="stock">io.github.comus3.Tapebox</icon>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Recording a call in the window</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/comus3/tapebox/v1.0.2/docs/gui.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/comus3/tapebox</url>
+  <url type="bugtracker">https://github.com/comus3/tapebox/issues</url>
+  <url type="vcs-browser">https://github.com/comus3/tapebox</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Recorder</category>
+  </categories>
+  <provides>
+    <binary>tapebox</binary>
+    <binary>tapebox-gui</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.2" date="2026-12-16">
+      <description>
+        <p>Packaging release: manual pages, AppStream data and a build that follows the distribution's compiler flags.</p>
+      </description>
+      <url type="details">https://github.com/comus3/tapebox/releases/tag/v1.0.2</url>
+    </release>
+    <release version="1.0.1" date="2026-12-16">
+      <description>
+        <p>Builds on Debian, Ubuntu and Fedora.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-09">
+      <description>
+        <p>First stable version. Transcription runs on any graphics card through Vulkan.</p>
+      </description>
+    </release>
+  </releases>
+</component>

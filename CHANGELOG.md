@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.2 (2026-12-16)
+
+A packaging release, to get tapebox ready for Debian. Recording, transcribing and sharing work as before.
+
+- Manual pages for every command: `man tapebox` and the others it lists.
+- AppStream data, so software centres can show the window, and icons at 64 and 128 px.
+- `packaging/debian`: packaging for Debian itself, on Debian's own whisper.cpp and onnxruntime. CI builds it and
+  runs lintian and the package's tests. The `.deb` in my apt repo is still the one to use today.
+- The build uses the compiler and the flags it is given (`CC`, `CPPFLAGS`, `CFLAGS`, `LDFLAGS`), sets
+  hardening flags only where the processor has them, and leaves `-fanalyzer` to `make WERROR=1`.
+  `make check SANITIZE=` runs the tests without ASan and UBSan.
+- `make install` puts the window's files in `share/tapebox` instead of `lib/tapebox`. `LICENSEDIR=` leaves the
+  licence file out.
+- Fixed: without `XDG_RUNTIME_DIR`, the engine used `/tmp/tapebox-UID` even if another user had made that
+  directory first. It now has to be a real directory of yours that nobody else can enter.
+- Fixed: `make check` failed on Debian unstable over memory PipeWire keeps when it unloads its modules (#2).
+
 ## 1.0.1 (2026-12-16)
 
 - Builds on Debian 13 and Ubuntu 24.04 (#1). Compiler warnings no longer stop a normal `make`, only

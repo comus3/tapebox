@@ -200,6 +200,23 @@ static void touch(const char *path, time_t age)
     CHECK(utimes(path, tv) == 0);
 }
 
+/* /tmp/tapebox-UID, used without XDG_RUNTIME_DIR: only a real directory of ours will do */
+static void test_private_dir(void)
+{
+    char base[] = "/tmp/tapebox-test-private-XXXXXX", dir[TB_PATH], link[TB_PATH];
+    CHECK(mkdtemp(base) != NULL);
+    snprintf(dir, sizeof dir, "%s/dir", base);
+    snprintf(link, sizeof link, "%s/link", base);
+    CHECK(mkdir(dir, 0700) == 0 && chmod(dir, 0777) == 0 && symlink(dir, link) == 0);
+    CHECK(!tb_dir_is_private(link));
+    CHECK(tb_dir_is_private(dir));
+    struct stat st;
+    CHECK(stat(dir, &st) == 0 && (st.st_mode & 0777) == 0700);
+    CHECK(!tb_dir_is_private("/nonexistent/tapebox"));
+    CHECK(getuid() == 0 || !tb_dir_is_private("/")); /* somebody else's */
+    CHECK(unlink(link) == 0 && rmdir(dir) == 0 && rmdir(base) == 0);
+}
+
 static void test_live_paths(void)
 {
     char *old_cache = getenv("XDG_CACHE_HOME") ? strdup(getenv("XDG_CACHE_HOME")) : NULL;
@@ -366,6 +383,7 @@ static void test_tap_failure(tb_writer *w, const char *dir)
 
 int main(void)
 {
+    test_private_dir();
     test_live_paths();
     test_names();
 

@@ -1,0 +1,73 @@
+Source: tapebox
+Section: sound
+Maintainer: Côme Plantin-Carrenard <120224883+comus3@users.noreply.github.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ libonnxruntime-dev,
+ libpipewire-0.3-dev,
+ libsamplerate0-dev,
+ libsndfile1-dev,
+ libwhisper-dev (>= 1.9.2),
+ pkgconf,
+ python3:any,
+ ffmpeg <!nocheck>,
+ gir1.2-gst-plugins-base-1.0 <!nocheck>,
+ gir1.2-gtk-4.0 <!nocheck>,
+ gstreamer1.0-plugins-base <!nocheck>,
+ gstreamer1.0-plugins-good <!nocheck>,
+ pipewire-bin <!nocheck>,
+ python3-gi <!nocheck>,
+ python3-gi-cairo <!nocheck>,
+Standards-Version: 4.7.4
+Homepage: https://github.com/comus3/tapebox
+Vcs-Browser: https://github.com/comus3/tapebox/tree/main/packaging/debian
+Vcs-Git: https://github.com/comus3/tapebox.git -b main [packaging]
+
+Package: tapebox
+Architecture: linux-any
+Depends:
+ pipewire,
+ ${misc:Depends},
+ ${shlibs:Depends},
+Recommends:
+ curl,
+ ffmpeg,
+ libglib2.0-bin,
+ libnotify-bin,
+ xdg-utils,
+Suggests:
+ tapebox-gui,
+ wl-clipboard | xclip,
+Description: call and meeting recorder for PipeWire with local transcription
+ Tapebox records the microphone, the call and the other sounds of the computer
+ on a mixer and writes one file. The call is taken from the application that
+ makes it, so music played at the same time stays out of the recording.
+ .
+ A recording can be transcribed on the same machine with whisper.cpp, with the
+ speakers told apart, and turned into one HTML page that holds the sound and
+ the text and needs no network.
+ .
+ This package contains the command line program, the terminal interface, a
+ status bar module for waybar and the transcriber. The speech models are not
+ included: tapebox-models downloads them when the user runs it.
+
+Package: tapebox-gui
+Architecture: all
+Depends:
+ gir1.2-gst-plugins-base-1.0,
+ gir1.2-gtk-4.0,
+ gstreamer1.0-plugins-base,
+ gstreamer1.0-plugins-good,
+ python3-gi,
+ python3-gi-cairo,
+ tapebox (>= ${source:Upstream-Version}),
+ ${misc:Depends},
+ ${python3:Depends},
+Description: call and meeting recorder for PipeWire - graphical window
+ Tapebox records the microphone, the call and the other sounds of the computer
+ on a mixer, transcribes recordings on the same machine and makes pages to
+ share from them.
+ .
+ This package contains the GTK 4 window: the mixer, the recordings with
+ playback, and their transcripts.

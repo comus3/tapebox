@@ -1,0 +1,10 @@
+#!/bin/sh
+# The installed programs on a PipeWire of their own (no sound hardware, no session): fake microphones and
+# applications play known tones, every recording is measured. The upstream tests, pointed at /usr/bin.
+set -eu
+b=$AUTOPKGTEST_TMP/build
+make BUILD="$b" SANITIZE= "$b/plain/tonegen" "$b/plain/measure" "$b/plain/playit"
+export TAPEBOX_BIN=/usr/bin/tapebox TAPEBOX_TEST_BIN="$b/plain"
+tests/e2e.sh
+tests/share.sh
+python3 -I tests/uifix.py /usr/bin "$b/plain"

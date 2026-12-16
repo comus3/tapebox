@@ -1,0 +1,128 @@
+.\" The manual of tapebox-scribe: keep it in step with `tapebox transcribe --help` (src/scribe.c).
+.TH TAPEBOX-SCRIBE 1 "2026-12-16" "tapebox" "User Commands"
+.SH NAME
+tapebox\-scribe \- write down what is said in a recording, and by whom
+.SH SYNOPSIS
+.B tapebox transcribe
+.I RECORDING
+.RI [ options ]
+.br
+.B tapebox transcribe \-\-name
+.I RECORDING SPEAKER NAME
+.RB [ \-\-remember ]
+.br
+.B tapebox transcribe \-\-known
+.br
+.B tapebox transcribe \-\-forget
+.I NAME
+.br
+.B tapebox transcribe \-\-text
+.I RECORDING
+.br
+.B tapebox transcribe \-\-follow
+.I RECORDING
+.B \-\-engine\-pid
+.I PID
+.SH DESCRIPTION
+.B tapebox\-scribe
+is the program behind
+.BR "tapebox transcribe" ,
+which starts it with the same arguments and, where systemd runs the session, a memory limit.
+Speech is recognised on this machine with whisper.cpp. Nothing is sent anywhere.
+.PP
+The result goes next to the recording, under its name:
+.I .transcript.txt
+to read and
+.I .transcript.json
+for programs.
+.PP
+When the recording has one file per channel, the files say what is you and what is the call. Voices
+inside one file are told apart by ear.
+.PP
+The speech models are not part of the program.
+.BR tapebox\-models (1)
+fetches them.
+.SH OPTIONS
+.TP
+.BR \-\-language " " auto | fr | en |...
+The language spoken. With
+.BR auto ,
+the one heard.
+.TP
+.BI "\-\-model " NAME\fR|\fPFILE
+The Whisper model, large\-v3\-turbo by default.
+.TP
+.BR \-\-voices " " auto | off |\fIN\fR
+Tell the voices inside one file apart: by ear, not at all, or
+.I N
+people (1 to 8) at the microphone.
+.TP
+.BR \-\-device " " auto | gpu | cpu
+Where to compute.
+.B auto
+takes the graphics card when it has room.
+.TP
+.BI "\-\-prompt " TEXT
+Words to expect: names, jargon.
+.TP
+.BI "\-\-me " NAME
+What the microphone's voice is called
+.RB ( Me ).
+.TP
+.B \-\-other
+Also write down the file of the other sounds.
+.TP
+.B \-\-keep\-echo
+Keep what the microphone heard of the call.
+.TP
+.B \-\-events
+Print progress and result as JSON lines.
+.TP
+.BI "\-\-name " "RECORDING SPEAKER NAME"
+Call a speaker of a finished transcript
+.RB ( mic\-1 ,
+.BR call\-2 ...)
+something else. With
+.BR \-\-remember ,
+know that voice by that name in later recordings.
+.TP
+.B \-\-known
+List the remembered voices.
+.TP
+.BI "\-\-forget " NAME
+Forget one.
+.TP
+.BI "\-\-text " RECORDING
+Write the text file again from the JSON file.
+.TP
+.BI "\-\-follow " RECORDING " \-\-engine\-pid " PID
+Write a recording down while the engine makes it. Started by the engine.
+.TP
+.B \-\-version
+Print the version.
+.TP
+.BR \-h ", " \-\-help
+Print a summary.
+.SH ENVIRONMENT
+.TP
+.B TAPEBOX_MODELS
+The directory of the models.
+.TP
+.B TAPEBOX_VOICES
+The file of the remembered voices.
+.TP
+.BR TAPEBOX_SCRIBE_MODEL ", " TAPEBOX_SCRIBE_DEVICE
+The defaults of
+.BR \-\-model " and " \-\-device .
+.SH FILES
+.TP
+.I ~/.local/share/tapebox/models
+The models.
+.TP
+.I ~/.local/share/tapebox/voices.json
+The remembered voices: numbers that describe a voice, no sound.
+.SH EXIT STATUS
+0 when it worked, 1 when it did not, 2 for wrong arguments, 130 when it was interrupted.
+.SH SEE ALSO
+.BR tapebox (1),
+.BR tapebox\-models (1)

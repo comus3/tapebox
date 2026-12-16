@@ -1,0 +1,312 @@
+.\" The manual of tapebox: keep it in step with `tapebox --help` (src/client.c) and `tapebox share --help` (src/share.h).
+.TH TAPEBOX 1 "2026-12-16" "tapebox" "User Commands"
+.SH NAME
+tapebox \- record calls and meetings on PipeWire, write them down and share them
+.SH SYNOPSIS
+.B tapebox
+.br
+.B tapebox start
+.RI [ NAME ]
+.br
+.B tapebox stop
+|
+.B toggle
+|
+.B pause
+|
+.B resume
+.br
+.B tapebox status
+.RB [ \-\-json ]
+.br
+.B tapebox set
+.I NAME VALUE
+.br
+.B tapebox pin
+.I APP
+|
+.B unpin
+.I APP
+.br
+.B tapebox watch
+.RB [ quiet ]
+.br
+.B tapebox info
+.IR FILE ...
+.br
+.B tapebox peaks
+.I FILE
+.RI [ BINS ]
+.br
+.B tapebox convert
+.I FROM TO
+.br
+.B tapebox share
+.I FILE
+.RB [ \-\-html ]
+.RB [ \-\-video ]
+.RB [ \-\-subtitles ]
+.RB [ \-\-from
+.IR T ]
+.RB [ \-\-to
+.IR T ]
+.RB [ \-\-out
+.IR DIR ]
+.RB [ \-\-open ]
+.RB [ \-\-json ]
+.br
+.B tapebox transcribe
+.I FILE
+.RI [ options ]
+.br
+.B tapebox ui
+.br
+.B tapebox gui
+.RB [ \-\-theme
+.BR glass | ice |\c
+.IR FILE.css ]
+.br
+.B tapebox bar
+.br
+.B tapebox quit
+.RB [ force ]
+.br
+.B tapebox engine
+|
+.B \-\-version
+|
+.B \-\-help
+.SH DESCRIPTION
+.B tapebox
+records your microphone, the call (what the other people say) and, if you want it, every other sound of
+the computer. Each of the three has a fader on a mixer, and the result is one file. The call is taken
+from the application itself, not from the loudspeakers.
+.PP
+By default the call is every application that has a microphone open.
+The other sounds are muted.
+.PP
+A recording can be written down on this machine, with who said what
+.RB ( "tapebox transcribe" ),
+and turned into one web page with the sound and the text in it
+.RB ( "tapebox share" ).
+.PP
+The work is done by a small engine in the background. It starts when a command needs it and ends a few
+seconds after the last one is done. The terminal interface, the window, the status bar module and these
+commands all talk to the same engine.
+.PP
+Without a command,
+.B tapebox
+opens
+.BR tapebox\-ui (1)
+in a terminal, else
+.BR tapebox\-gui (1).
+.SH COMMANDS
+.TP
+.BR start " [\fINAME\fR]"
+Start recording. The file is called
+.I NAME
+or, without one, after the date and time.
+.TP
+.B stop
+Stop, finish the file and print its name.
+.TP
+.B toggle
+Start or stop. Made for a key.
+.TP
+.BR pause ", " resume
+Leave a part out.
+.TP
+.B status
+What is being recorded, the mixer, and which applications are plugged in where.
+.TP
+.BI "set " "NAME VALUE"
+Change a setting, also during a recording. See
+.BR SETTINGS .
+.TP
+.BI "pin " APP \fR,\fB " unpin " APP
+An application that always counts as the call, or not any more.
+.TP
+.BR watch " [" quiet ]
+The engine's events, one JSON line each.
+.B quiet
+leaves the levels out.
+.TP
+.BI "info " FILE\fR...
+Length and format of finished recordings.
+.TP
+.BI "peaks " FILE " \fR[\fPBINS\fR]"
+The waveform of a recording, as numbers.
+.TP
+.BI "convert " "FROM TO"
+Copy a recording into another format, the one of the name
+.IR TO .
+.TP
+.BI "share " FILE
+Make files to send. See
+.BR SHARING .
+.TP
+.BI "transcribe " FILE
+Write down what is said. See
+.BR tapebox\-scribe (1).
+.TP
+.B ui
+The terminal interface,
+.BR tapebox\-ui (1).
+.TP
+.B gui
+The graphical window,
+.BR tapebox\-gui (1),
+when it is installed.
+.TP
+.B bar
+A status bar module (waybar): one JSON line per change.
+.TP
+.BR quit " [" force ]
+End the engine. While it records, only
+.B force
+does that, and the file is finished first.
+.TP
+.B engine
+Run the engine in the foreground. The other commands do this by themselves.
+.SH OPTIONS
+.TP
+.B \-\-notify
+Show the answer as a desktop notification.
+.TP
+.B \-\-json
+Print the engine's answer as it is.
+.TP
+.B \-\-version
+Print the version.
+.TP
+.BR \-h ", " \-\-help
+Print a summary. Never starts anything.
+.SH SHARING
+.B tapebox share
+writes next to the recording:
+.TP
+.IB NAME .html
+One page with the sound and the transcript in it. It needs no network and no other file. About 17 MB an hour.
+.TP
+.IB NAME .mp4
+A video with the subtitles in the picture. Needs
+.BR ffmpeg (1).
+.TP
+.IB NAME .srt\fR,\fP " NAME" .vtt
+Subtitles.
+.PP
+The recording must have been transcribed for the text. Options:
+.TP
+.BR \-\-html ", " \-\-video ", " \-\-subtitles
+Only these, instead of everything that is possible.
+.TP
+.BI "\-\-from " T \fR,\fB " \-\-to " T
+Only this part.
+.I T
+is
+.BR 12:30 ,
+.B 1:02:30
+or a number of seconds.
+.TP
+.BI "\-\-out " DIR
+Write there.
+.TP
+.B \-\-open
+Open the page afterwards.
+.TP
+.B \-\-json
+Print the result as JSON.
+.SH SETTINGS
+.TP
+.BR mic.volume ", " call.volume ", " other.volume ", " master.volume
+The faders, \-60 to 12 dB.
+.TP
+.BR mic.mute ", " call.mute ", " other.mute
+.BR on ", " off " or " toggle .
+Muted means not recorded.
+.TP
+.B mic.source
+.BR default ", " none
+or the name of a PipeWire node.
+.TP
+.B call.auto
+Applications that use a microphone are the call:
+.BR on " or " off .
+.TP
+.B call.apps
+Applications that always are, a comma separated list.
+.TP
+.B limiter
+Keeps the mix from clipping:
+.BR on " or " off .
+.TP
+.B format
+.BR flac ", " wav ", " opus " or " mp3 .
+.TP
+.B stems
+One more file per channel:
+.BR on " or " off .
+.TP
+.B folder
+Where the recordings go.
+.TP
+.B ignore
+Nodes and applications never to record, a comma separated list of patterns.
+.TP
+.B transcribe
+Transcribe each recording, also live while it is made:
+.BR on " or " off .
+.TP
+.B transcribe.language
+.B auto
+or a language code such as
+.BR fr .
+.SH ENVIRONMENT
+.TP
+.B TAPEBOX_DIR
+The default folder for recordings.
+.TP
+.B TAPEBOX_SETTINGS
+The settings file.
+.TP
+.B TAPEBOX_IGNORE
+The default of the setting
+.BR ignore .
+.TP
+.B TAPEBOX_RUN_DIR
+The directory of the engine's socket.
+.TP
+.B TAPEBOX_SCRIBE_MEMORY
+The most memory a transcription may take where systemd runs the session: 8G by default, 0 for no limit.
+.SH FILES
+.TP
+.I ~/Music/Tapebox
+Recordings.
+.TP
+.I ~/.config/tapebox/settings.conf
+Settings.
+.TP
+.I $XDG_RUNTIME_DIR/tapebox/engine.sock
+The engine's socket: a line of text in, a line of JSON out.
+.SH EXIT STATUS
+0 when it worked, 1 when it did not, 2 for wrong arguments.
+.B share
+also returns 2 when a file could not be made and the others were.
+.SH EXAMPLES
+.nf
+tapebox start
+tapebox stop
+tapebox transcribe ~/Music/Tapebox/"Recording 2026\-12\-08 14.00.00.flac"
+tapebox share ~/Music/Tapebox/"Recording 2026\-12\-08 14.00.00.flac" \-\-from 12:30 \-\-to 18:00
+tapebox toggle \-\-notify
+.fi
+.SH NOTES
+Recording people usually needs their consent. Ask.
+.SH SEE ALSO
+.BR tapebox\-ui (1),
+.BR tapebox\-gui (1),
+.BR tapebox\-scribe (1),
+.BR tapebox\-models (1),
+.BR pipewire (1)
+.PP
+https://github.com/comus3/tapebox

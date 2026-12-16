@@ -1,0 +1,47 @@
+To: submit@bugs.debian.org
+Subject: RFS: tapebox/1.0.2-1 [ITP] -- call and meeting recorder for PipeWire with local transcription
+
+Package: sponsorship-requests
+Severity: wishlist
+
+Dear mentors,
+
+I am looking for a sponsor for my package "tapebox":
+
+ * Package name     : tapebox
+   Version          : 1.0.2-1
+   Upstream contact : Côme Plantin-Carrenard <YOUR ADDRESS>
+ * URL              : https://github.com/comus3/tapebox
+ * License          : GPL-3.0-or-later
+ * Vcs              : https://github.com/comus3/tapebox (packaging/debian)
+   Section          : sound
+
+The source builds the following binary packages:
+
+  tapebox - call and meeting recorder for PipeWire with local transcription
+  tapebox-gui - call and meeting recorder for PipeWire - graphical window
+
+To access further information about this package, please visit the following URL:
+
+  https://mentors.debian.net/package/tapebox/
+
+Alternatively, you can download the package with 'dget' using this command:
+
+  dget -x https://mentors.debian.net/debian/pool/main/t/tapebox/tapebox_1.0.2-1.dsc
+
+Changes for the initial release:
+
+ tapebox (1.0.2-1) unstable; urgency=medium
+ .
+   * Initial release. (Closes: #NNNNNN)
+
+It links to libwhisper1 and libonnxruntime from the archive, which is why I also
+write to debian-ai@lists.debian.org. The packaging decisions and the known weak
+points are in packaging/debian/NOTES.md in the repository.
+
+I am the upstream author. The program and its packaging were written with a lot
+of help from an AI tool (Claude Code).
+
+Regards,
+-- 
+  Côme Plantin-Carrenard

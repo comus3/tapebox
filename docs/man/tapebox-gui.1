@@ -1,0 +1,36 @@
+.\" The manual of tapebox-gui (scripts/tapebox-gui, gui/tapeboxgui/__main__.py).
+.TH TAPEBOX-GUI 1 "2026-12-16" "tapebox" "User Commands"
+.SH NAME
+tapebox\-gui \- the graphical window of tapebox
+.SH SYNOPSIS
+.B tapebox gui
+.RB [ \-\-theme
+.BR glass | ice |\c
+.IR FILE.css ]
+.SH DESCRIPTION
+.B tapebox\-gui
+opens the GTK 4 window of
+.BR tapebox (1):
+the mixer, the recordings with playback, their transcripts and sharing. It talks to the same engine as the
+other commands. Closing the window does not end a recording.
+.PP
+It needs Python 3 with PyGObject and GTK 4, and GStreamer for playback.
+.SH OPTIONS
+.TP
+.BR \-\-theme " " glass | ice |\fIFILE.css\fR
+The look:
+.B glass
+(dark, the default),
+.B ice
+(light) or a style sheet of your own.
+.TP
+.BR \-h ", " \-\-help
+Print a summary.
+.SH ENVIRONMENT
+.TP
+.B TAPEBOX_GUI_THEME
+The default of
+.BR \-\-theme .
+.SH SEE ALSO
+.BR tapebox (1),
+.BR tapebox\-ui (1)

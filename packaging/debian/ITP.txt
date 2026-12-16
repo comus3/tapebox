@@ -1,0 +1,46 @@
+To: submit@bugs.debian.org
+X-Debbugs-Cc: debian-devel@lists.debian.org, debian-ai@lists.debian.org
+Subject: ITP: tapebox -- call and meeting recorder for PipeWire with local transcription
+
+Package: wnpp
+Severity: wishlist
+Owner: Côme Plantin-Carrenard <YOUR ADDRESS>
+
+* Package name    : tapebox
+  Version         : 1.0.2
+  Upstream Author : Côme Plantin-Carrenard
+* URL             : https://github.com/comus3/tapebox
+* License         : GPL-3.0-or-later
+  Programming Lang: C, Python
+  Description     : call and meeting recorder for PipeWire with local transcription
+
+Tapebox records the microphone, the call and the other sounds of the computer
+on a mixer and writes one file. The call is taken from the application that
+makes it, so music played at the same time stays out of the recording.
+
+A recording can be transcribed on the same machine with whisper.cpp, with the
+speakers told apart, and turned into one HTML page that holds the sound and
+the text and needs no network. There is a command line, a terminal interface
+and a GTK 4 window.
+
+Why Debian: the archive has good recorders for a microphone (gnome-sound-recorder,
+audacity) and has whisper.cpp, but I know of no package that records both sides of
+a call and writes it down without sending the sound to a service. Meetings are
+often confidential, so doing it locally is useful. Tapebox uses the archive's
+libwhisper and libonnxruntime, dynamically linked, and bundles no library.
+
+The speech models are not in the package. The recorder works without them.
+To transcribe, the user runs tapebox-models, which downloads them (Whisper and
+Silero VAD, MIT; WeSpeaker, CC-BY-4.0) and checks their SHA-256 sums. Nothing is
+downloaded during the build, the installation or by itself.
+
+I am the upstream author and wrote it for my own calls. I plan to maintain the
+package myself, follow my own releases and answer bugs in the BTS. I would be
+glad to do it within the Debian Deep Learning Team, who maintain whisper.cpp and
+onnxruntime, if the team wants it. I am not a Debian Developer and need a sponsor.
+
+Tapebox was written with a lot of help from an AI tool (Claude Code), including
+the C code, the share page and this packaging. I mention it because the
+project's 2026 resolution encourages saying so. I answer for the code: it
+is strict C17, with unit tests under ASan and UBSan and end-to-end tests on a
+private PipeWire.
