@@ -1,0 +1,128 @@
+path: install/
+nav: install
+priority: 0.9
+title: Install tapebox on Ubuntu, Debian, Arch or from source
+description: How to install tapebox, the Linux meeting recorder and transcriber: apt on Ubuntu 24.04 and Debian 13, pacman on Arch, or from source. Signed repos, models fetched once.
+
+<article class="prose">
+<h1>Install tapebox</h1>
+<p class="lead">tapebox {{version}} installs with apt on Ubuntu 24.04 and newer and on Debian 13, with pacman on
+Arch, and from source anywhere else that runs PipeWire.</p>
+
+<ul class="toc">
+  <li><a href="#apt">Ubuntu and Debian</a></li><li><a href="#arch">Arch</a></li>
+  <li><a href="#source">From source</a></li><li><a href="#models">The models</a></li><li><a href="#first">First recording</a></li>
+</ul>
+
+<div class="scroll"><table>
+<thead><tr><th>System</th><th>How</th><th>Transcription</th></tr></thead>
+<tbody>
+<tr><td>Ubuntu 24.04 and newer</td><td>apt, my signed repo</td><td>yes, CPU only</td></tr>
+<tr><td>Debian 13</td><td>apt, my signed repo</td><td>yes, CPU only</td></tr>
+<tr><td>Arch</td><td>pacman, my signed repo</td><td>yes, CPU or GPU</td></tr>
+<tr><td>Fedora</td><td>from source</td><td>build whisper.cpp first</td></tr>
+</tbody></table></div>
+
+<div class="note"><p><b>These are third-party repositories.</b> The apt and pacman repos are mine, hosted on
+GitHub and signed with my own key (fingerprint <code>4BDE3930551EC3D27840CE0A7702B773B70EA306</code>). They are
+not part of Ubuntu, Debian or Arch, and nobody there has reviewed the packages. If you would rather not add a
+repository, <a href="#source">build from source</a>.</p></div>
+
+<p>tapebox needs PipeWire, which most desktops already run. The packages are for x86_64, and the
+<code>.deb</code> needs a CPU with AVX2, so roughly 2013 or later.</p>
+
+<h2 id="apt">Ubuntu and Debian</h2>
+<p>Download the key once and check that it is the right one:</p>
+<pre><code>sudo apt install curl gpg
+sudo curl -fsSL -o /etc/apt/keyrings/comus3.gpg https://raw.githubusercontent.com/comus3/apt-repo/main/comus3.gpg
+gpg --show-keys /etc/apt/keyrings/comus3.gpg      # should show 4BDE3930551EC3D27840CE0A7702B773B70EA306</code></pre>
+<p>Add the repository:</p>
+<pre><code>echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/comus3.gpg] https://raw.githubusercontent.com/comus3/apt-repo/main ./" | sudo tee /etc/apt/sources.list.d/tapebox.list</code></pre>
+<p><code>signed-by</code> ties the key to this one repository: apt accepts from it only packages signed with
+that key, and the key counts for nothing else on your system. It cannot vouch for packages from Ubuntu's or
+Debian's own archives. What it does not limit is what the package can do once you install it: like any
+package, it is installed as root.</p>
+<p>Install:</p>
+<pre><code>sudo apt update
+sudo apt install tapebox
+tapebox-models                # downloads the speech models once (1.7 GB)</code></pre>
+<p>Updates come with <code>sudo apt upgrade</code>. To remove the repository, delete
+<code>/etc/apt/sources.list.d/tapebox.list</code> and <code>/etc/apt/keyrings/comus3.gpg</code>.</p>
+<p>In this package, transcription runs on the CPU. It has whisper.cpp built in, because neither system
+packages a recent enough one.</p>
+
+<h2 id="arch">Arch</h2>
+<p>The same key. Trust it once:</p>
+<pre><code>curl -fsSLO https://raw.githubusercontent.com/comus3/arch-repo/main/comus3.gpg
+gpg --show-keys comus3.gpg      # should show 4BDE3930551EC3D27840CE0A7702B773B70EA306
+sudo pacman-key --add comus3.gpg
+sudo pacman-key --lsign-key 4BDE3930551EC3D27840CE0A7702B773B70EA306</code></pre>
+<p>Then add this to <code>/etc/pacman.conf</code>:</p>
+<pre><code>[comus3]
+Server = https://raw.githubusercontent.com/comus3/arch-repo/main/$arch</code></pre>
+<pre><code>sudo pacman -Sy tapebox
+sudo pacman -S ggml-vulkan    # transcription on the GPU: ggml-vulkan (any card) or ggml-cuda (NVIDIA)
+tapebox-models                # downloads the speech models once (1.7 GB)</code></pre>
+<p>Without a GPU package Whisper runs on the CPU. A 20 s clip with large-v3-turbo, model loading included, on
+my machine: CUDA 1.6 s, Vulkan 3.1 s (same RTX 5060 Ti), CPU (Ryzen 7 7700X) 10.5 s. Vulkan was tested on
+NVIDIA only, not yet on AMD or Intel cards.</p>
+<p>Updates come with <code>pacman -Syu</code>. To build the package yourself: <code>cd packaging &amp;&amp; makepkg -si</code>
+in the source tree.</p>
+
+<h2 id="source">From source</h2>
+<p>For Fedora, or any of the systems above.</p>
+<pre><code>git clone https://github.com/comus3/tapebox
+cd tapebox
+make                  # needs gcc, pkg-config, libpipewire, libsndfile
+sudo make install PREFIX=/usr/local</code></pre>
+<p>What to install first:</p>
+<pre><code># Debian 13, Ubuntu 24.04 and 26.04
+sudo apt install build-essential pkg-config libpipewire-0.3-dev libsndfile1-dev
+# Fedora
+sudo dnf install gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel</code></pre>
+<p>That gets you everything except the transcription, which needs whisper.cpp 1.9.2 or newer, libsamplerate
+and, for telling voices apart inside one track, onnxruntime. None of those systems packages a recent enough
+whisper.cpp, so build it first and run tapebox's <code>make</code> again:</p>
+<pre><code>sudo apt install git cmake libsamplerate0-dev      # Fedora: git cmake gcc-c++ libsamplerate-devel
+git clone --depth 1 -b v1.9.6 https://github.com/ggml-org/whisper.cpp
+cmake -S whisper.cpp -B whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF
+cmake --build whisper.cpp/build -j &amp;&amp; sudo cmake --install whisper.cpp/build &amp;&amp; sudo ldconfig</code></pre>
+<p>onnxruntime is <code>libonnxruntime-dev</code> on Debian 13 and Ubuntu 26.04. The GTK window is optional and
+needs <code>python-gobject</code>, <code>gtk4</code> and GStreamer (<code>gst-plugins-base</code>,
+<code>gst-plugins-good</code>). <code>ffmpeg</code> is only needed for the MP4 of <code>tapebox share</code>.</p>
+
+<h2 id="models">The speech models</h2>
+<p><code>tapebox-models</code> downloads four files, 1.7 GB in total, into
+<code>~/.local/share/tapebox/models</code>. You run it once. It is the only part of tapebox that uses the
+network, and it runs only when you run it. Each file is checked against a SHA-256 sum before it is kept, and
+an interrupted download continues where it stopped.</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>What it is for</th><th>Size</th></tr></thead>
+<tbody>
+<tr><td><code>ggml-large-v3-turbo.bin</code></td><td>Whisper, all languages, the default</td><td>1.6 GB</td></tr>
+<tr><td><code>ggml-tiny.bin</code></td><td>Whisper, small and rough, for live text on a CPU</td><td>78 MB</td></tr>
+<tr><td><code>ggml-silero-v6.2.0.bin</code></td><td>finds where somebody speaks</td><td>0.9 MB</td></tr>
+<tr><td><code>speaker-resnet34.onnx</code></td><td>tells whose voice it is</td><td>27 MB</td></tr>
+</tbody></table></div>
+<p>The recorder works without the models. Only <code>tapebox transcribe</code> needs them. More in
+<a href="../manual/tapebox-models/">tapebox-models(1)</a>.</p>
+
+<h2 id="first">First recording</h2>
+<pre><code>tapebox start                 # records your mic + the call
+tapebox stop                  # prints the recording's file name
+tapebox transcribe REC        # local Whisper, tells the voices apart
+tapebox share REC             # REC.html next to the recording</code></pre>
+<p>Recordings go to <code>~/Music/Tapebox</code>. Running <code>tapebox</code> alone opens the terminal UI in a
+terminal, or the window from an app launcher. To see what the result looks like before you install anything,
+open <a href="../demo/">the demo</a>.</p>
+
+<p class="tested"><b>How this page was checked.</b> The Ubuntu and Debian steps were run as written in fresh
+<code>ubuntu:24.04</code> and <code>debian:13</code> containers, followed by a recording with a fake microphone
+and a fake call, a transcription on the CPU and <code>tapebox share</code>. The Arch steps are the ones I use
+on my own machine. The Fedora build runs in CI on every push, without the transcription.</p>
+
+<p class="more">Next: <a href="../record-google-meet-linux/">record a Google Meet call</a>,
+<a href="../record-discord-call-linux/">record a Discord call</a>, or
+<a href="../transcribe-meeting-offline-linux/">transcribe a meeting offline</a>. Something does not work on your
+setup? <a href="{{repo}}/issues">Open an issue</a>.</p>
+</article>

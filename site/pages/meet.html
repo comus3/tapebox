@@ -1,0 +1,96 @@
+path: record-google-meet-linux/
+nav: guides
+priority: 0.8
+title: How to record a Google Meet call on Linux, with a transcript
+description: Record a Google Meet call on Linux with tapebox: the browser's call audio and your microphone, a local transcript with speaker labels, and one HTML page to send.
+
+<article class="prose">
+<p class="crumb"><a href="../guides/">Guides</a></p>
+<h1>How to record a Google Meet call on Linux, with a transcript</h1>
+<p class="lead">Google Meet runs in a browser, and tapebox records what the browser plays for the call together
+with your microphone. Afterwards it transcribes the recording on your machine and makes one page you can send to
+everyone who was in the meeting.</p>
+
+<div class="note"><p><b>Ask first.</b> Recording people usually needs their consent. Meet does not tell the
+others that you are recording this way, so tell them yourself.</p></div>
+
+<h2>What you need</h2>
+<ul>
+  <li>Linux with PipeWire, and <a href="../install/">tapebox installed</a>.</li>
+  <li>For the transcript, the speech models: run <code>tapebox-models</code> once (1.7 GB).</li>
+  <li>Any browser that runs Meet.</li>
+</ul>
+
+<h2>Steps</h2>
+<ol class="do">
+<li><h3>Join the meeting</h3>
+<p>Open Meet in your browser and join as usual. tapebox treats any app that has a microphone open as "the
+call", and the browser has yours open while you are in the meeting.</p></li>
+
+<li><h3>Check what tapebox sees</h3>
+<pre><code>tapebox status</code></pre>
+<p>The browser should be on the Call line:</p>
+<pre class="out"><code>state: idle
+Microphone    +0.0 dB: Microphone
+Call          +0.0 dB: Chromium
+Other sounds  +0.0 dB, muted: nothing plays
+Recording     +0.0 dB, limiter on</code></pre>
+<p>"Other sounds" is everything else your computer plays, such as music. It is muted by default, which means
+it is not recorded.</p></li>
+
+<li><h3>Start recording</h3>
+<pre><code>tapebox set stems on              # one more file per channel
+tapebox start "Weekly sync"</code></pre>
+<p>With <code>stems on</code>, tapebox also writes your microphone and the call as separate files, and the
+transcript then knows for certain which lines are yours and which come from the call. The setting is
+remembered, so you type it once. The name is optional; without one the file is named after the date and time.</p>
+<p>You can also press <kbd>r</kbd> in <code>tapebox ui</code>, or Record in the window (<code>tapebox gui</code>).</p></li>
+
+<li><h3>Stop</h3>
+<pre><code>tapebox stop</code></pre>
+<pre class="out"><code>saved /home/user/Music/Tapebox/Weekly sync.flac (57:12)</code></pre>
+<p>Recordings go to <code>~/Music/Tapebox</code>.</p></li>
+
+<li><h3>Transcribe</h3>
+<pre><code>tapebox transcribe ~/Music/Tapebox/"Weekly sync.flac"</code></pre>
+<p>This writes <code>Weekly sync.transcript.txt</code> to read and <code>Weekly sync.transcript.json</code> next to
+the recording. Your lines are marked Me. The people on the call are told apart by voice: one voice is
+called Call, several are Call 1, Call 2 and so on (<code>call-1</code>, <code>call-2</code> on the command
+line). Give them their names:</p>
+<pre><code>tapebox transcribe --name ~/Music/Tapebox/"Weekly sync.flac" call-1 Jeremy --remember</code></pre>
+<p>With <code>--remember</code>, tapebox recognises that voice in later recordings. In the terminal UI the
+same thing is <kbd>N</kbd>; in the window, click the speaker. Without <code>stems on</code> there is one
+file for everybody, and the speakers are Speaker 1, Speaker 2 and so on.</p></li>
+
+<li><h3>Send the page</h3>
+<pre><code>tapebox share ~/Music/Tapebox/"Weekly sync.flac"</code></pre>
+<p>You get <code>Weekly sync.html</code>, one file with the audio and the transcript inside, about 17 MB per
+hour. It opens offline in any browser. <a href="../demo/">The demo</a> is such a page. To send only a part of
+the meeting, add <code>--from 12:30 --to 18:00</code>.</p></li>
+</ol>
+
+<h2>To transcribe every meeting without asking</h2>
+<pre><code>tapebox set transcribe on
+tapebox set transcribe.language en     # or fr, de... or auto</code></pre>
+<p>Every recording is then transcribed when you stop, and live text appears 10 to 20 seconds after it is said
+while you record. Live text starts with the next recording; it cannot join one that is already running.</p>
+
+<h2>What to expect</h2>
+<ul>
+  <li>My longest real test was a 57 minute Google Meet with 4 people. Transcribing took a few minutes on an
+  RTX 5060 Ti, all 4 voices were told apart correctly, and the page was 16 MB.</li>
+  <li>On a CPU it works and is slower. In the Ubuntu and Debian packages transcription is CPU only.</li>
+  <li>Inside the call track, voices are separated by ear. In my tests 94 to 99% of the talking time went to
+  the right person. It does worse when people talk over each other.</li>
+  <li><code>--prompt "Jeremy, Tapebox"</code> on <code>tapebox transcribe</code> helps it spell names right.</li>
+</ul>
+
+<p class="tested"><b>How this page was checked.</b> Every command above was run as written in fresh Ubuntu 24.04
+and Debian 13 containers with the packages from the apt repo, on a fake microphone and a fake browser call that
+play recorded speech; the status output is copied from that run. The 57 minute meeting is my own real
+use on Arch. A real Google Meet in a real browser was not part of the container run.</p>
+
+<p class="more">Related: <a href="../record-discord-call-linux/">record a Discord call on Linux</a>,
+<a href="../transcribe-meeting-offline-linux/">transcribe a meeting without a cloud service</a>,
+<a href="../manual/tapebox/">the tapebox manual page</a>.</p>
+</article>

@@ -1,0 +1,101 @@
+path: transcribe-meeting-offline-linux/
+nav: guides
+priority: 0.8
+title: Transcribe a meeting on Linux without a cloud service
+description: Transcribe a meeting on Linux without sending audio to a cloud service: tapebox runs Whisper locally through whisper.cpp, with speaker labels.
+
+<article class="prose">
+<p class="crumb"><a href="../guides/">Guides</a></p>
+<h1>How to transcribe a meeting on Linux without sending audio to a cloud service</h1>
+<p class="lead">tapebox transcribes on the machine you run it on. Speech is recognised with Whisper through
+whisper.cpp, the speakers are told apart by a second local model, and the only time tapebox uses the network is
+the one-time download of those models.</p>
+
+<h2>What stays on your machine</h2>
+<ul>
+  <li>The audio. <code>tapebox transcribe</code> reads the file and writes two text files next to it.</li>
+  <li>The transcript: <code>NAME.transcript.txt</code> to read and <code>NAME.transcript.json</code> for programs.</li>
+  <li>The voices you name. With <code>--remember</code>, a voiceprint (a list of numbers, no audio) is stored in
+  <code>~/.local/share/tapebox/voices.json</code>.</li>
+</ul>
+<p>The one network step is <code>tapebox-models</code>, which downloads the models (1.7 GB) from
+huggingface.co and github.com and checks each file against a SHA-256 sum. It runs only when you run it. After
+that, transcribing and sharing work with the network off.</p>
+
+<h2>Steps</h2>
+<ol class="do">
+<li><h3>Install tapebox and fetch the models</h3>
+<p><a href="../install/">Install tapebox</a>, then:</p>
+<pre><code>tapebox-models                # once, 1.7 GB</code></pre></li>
+
+<li><h3>Record the meeting, or bring a file</h3>
+<p>To record a call as it happens:</p>
+<pre><code>tapebox set stems on          # your mic and the call as separate files too
+tapebox start
+tapebox stop                  # prints the recording's file name</code></pre>
+<p>A recording made with something else works as well, as long as it is WAV, FLAC, Ogg/Opus or MP3. I tried an
+MP3 and a WAV that tapebox had not recorded. An M4A was refused ("Format not recognised"); convert such a file
+first, for example with <code>ffmpeg -i meeting.m4a meeting.flac</code>.</p></li>
+
+<li><h3>Transcribe</h3>
+<pre><code>tapebox transcribe meeting.flac
+tapebox transcribe meeting.flac --language fr       # skip the language detection</code></pre>
+<p>The default model is Whisper large-v3-turbo, which handles all of Whisper's languages. The result looks like this:</p>
+<pre class="out"><code>Weekly sync
+Length 1:01, English, with Me and Call
+
+[0:01] Me: It was many and many a year ago, in a kingdom by the sea, ...
+
+[0:22] Call: Once when I wandered in the woods alone an old man tottered up to me ...</code></pre></li>
+
+<li><h3>Name the speakers</h3>
+<pre><code>tapebox transcribe --name meeting.flac call-1 Jeremy --remember</code></pre>
+<p>When the recording has one file per channel, tapebox knows which lines are you (Me) and which are the call.
+Voices inside one file are told apart by ear and called Speaker 1, Speaker 2 (<code>mix-1</code>,
+<code>mix-2</code>) or Call 1, Call 2 (<code>call-1</code>, <code>call-2</code>). If you know how many people
+were at the microphone, <code>--voices 3</code> says so; <code>--voices off</code> skips the step.</p></li>
+
+<li><h3>Hand it on, still without a server</h3>
+<pre><code>tapebox share meeting.flac</code></pre>
+<p>The page this makes holds the audio and the transcript in one HTML file and loads nothing from a network,
+so it can be read on a machine that is offline. <a href="../demo/">The demo</a> is one.</p></li>
+</ol>
+
+<h2>How long it takes</h2>
+<div class="scroll"><table>
+<thead><tr><th>Where</th><th>What</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>NVIDIA RTX 5060 Ti, CUDA (Arch)</td><td>20 s clip</td><td>1.6 s</td></tr>
+<tr><td>Same card, Vulkan (Arch)</td><td>20 s clip</td><td>3.1 s</td></tr>
+<tr><td>Ryzen 7 7700X, CPU (Arch)</td><td>20 s clip</td><td>10.5 s</td></tr>
+<tr><td>8 threads of the same CPU, Ubuntu 24.04 package in a container</td><td>61 s call, two channel files</td><td>41 s</td></tr>
+<tr><td>RTX 5060 Ti (Arch)</td><td>57 min meeting, 4 people</td><td>a few minutes</td></tr>
+</tbody></table></div>
+<p>All with large-v3-turbo, model loading included. The Ubuntu and Debian packages transcribe on the CPU
+only. On Arch, <code>ggml-vulkan</code> or <code>ggml-cuda</code> moves it to the GPU. Vulkan was tested on an
+NVIDIA card and not yet on AMD or Intel.</p>
+
+<h2>Live, while the meeting runs</h2>
+<pre><code>tapebox set transcribe on
+tapebox set transcribe.language en     # or auto</code></pre>
+<p>With this on, text appears 10 to 20 seconds after it is said, and a full pass replaces it when you stop.
+On a CPU the live text comes from a small model so that it can keep up, and it is rougher than the final
+transcript. Live text starts with the next recording you start.</p>
+
+<h2>Where it goes wrong</h2>
+<ul>
+  <li>People talking over each other. That is where speaker labels are most often wrong.</li>
+  <li>Names and jargon. <code>--prompt "Jeremy, Tapebox"</code> tells Whisper which words to expect.</li>
+  <li>Old processors. The <code>.deb</code> needs AVX2.</li>
+</ul>
+
+<p class="tested"><b>How this page was checked.</b> The record, transcribe, name and share commands were run as
+written in fresh Ubuntu 24.04 and Debian 13 containers with the packages from the apt repo; the sample output
+and the 41 s figure come from that run. The MP3, WAV and M4A files were tried on Arch. The GPU figures are the measurements from the README, made on my machine. The offline claim was checked on Arch: in a network namespace
+with no interface up, <code>tapebox transcribe</code> (smallest model, CPU) and <code>tapebox share</code>
+both finished normally.</p>
+
+<p class="more">Related: <a href="../record-google-meet-linux/">record a Google Meet call, with a transcript</a>,
+<a href="../record-discord-call-linux/">record a Discord call</a>,
+<a href="../manual/tapebox-scribe/">tapebox-scribe(1)</a> for every option of the transcriber.</p>
+</article>

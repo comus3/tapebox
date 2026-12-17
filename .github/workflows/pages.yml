@@ -1,0 +1,54 @@
+name: website
+
+# The site of site/ (https://comus3.github.io/tapebox/): built here, with the demo page made by the tapebox
+# of this very commit, then published with GitHub Pages. The address is one setting, SITE_URL below.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/man/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://comus3.github.io/tapebox
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libpipewire-0.3-dev \
+            libsndfile1-dev mandoc python3-markdown
+      - name: tapebox (the recorder is enough for the demo page)
+        run: make -j"$(nproc)" SCRIBE= BUILD="$RUNNER_TEMP/build"
+      - name: Site
+        run: python3 -I site/build.py "$RUNNER_TEMP/site" --tapebox "$RUNNER_TEMP/build/tapebox" --url "$SITE_URL"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

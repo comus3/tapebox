@@ -14,13 +14,15 @@ License: CC0-1.0
 Files: tests/data/voice-a1.opus
        tests/data/voice-a2.opus
        tests/data/voice-b.opus
+       site/demo/*.opus
 Copyright: none, dedicated to the public domain by the LibriVox readers
 License: public-domain
  Passages of two readings of LibriVox's Short Poetry Collection 170 (2017),
  https://archive.org/details/spc170_1708_librivox, published under the Public
  Domain Mark 1.0: "Annabel Lee" by Edgar Allan Poe (1849), file
  spc170_annabellee_lof, and "Amaryllis" by Edwin Arlington Robinson (1916), file
- spc170_amaryllis_wt. LibriVox volunteers dedicate their recordings to the public
+ spc170_amaryllis_wt. The recording in site/demo is these passages played in turns.
+ LibriVox volunteers dedicate their recordings to the public
  domain (https://librivox.org/pages/public-domain/). The poems are out of
  copyright.
 

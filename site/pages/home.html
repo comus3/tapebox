@@ -1,0 +1,208 @@
+path: /
+kind: home
+priority: 1.0
+title: tapebox: meeting recorder and transcriber for Linux
+description: tapebox records your mic and the call on Linux through PipeWire, transcribes locally with whisper.cpp, and writes one offline HTML file with a clickable transcript.
+
+<section class="wrap hero">
+  <div>
+    <div class="logo">{{cassette}}{{wordmark}}</div>
+    <h1><span class="grad">A meeting recorder and transcriber for Linux</span></h1>
+    <p class="lead">tapebox records your microphone and the call through PipeWire, then transcribes on your own
+    machine with whisper.cpp and tells the speakers apart. <code>tapebox share</code> writes one offline HTML file
+    with the audio and a transcript you can click.</p>
+    <div class="cta">
+      <a class="btn go" href="demo/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Open the live demo</a>
+      <a class="btn" href="install/">Install</a>
+      <a class="btn" href="{{repo}}">Source</a>
+    </div>
+    <ul class="facts" aria-label="In short">
+      <li>Version {{version}}</li><li>GPL-3.0-or-later</li><li>apt and pacman</li><li>Terminal UI and GTK 4 window</li>
+    </ul>
+  </div>
+  <figure class="stage" style="margin:0">
+    <div class="card frame">
+      <div class="bar"><i></i><i></i><i></i><span>Two LibriVox readers on a call.html</span><a href="demo/">Full page</a></div>
+      <div class="view">
+        <picture>
+          <source media="(prefers-color-scheme: light)" srcset="media/demo-light.webp">
+          <img src="media/demo-dark.webp" width="1080" height="1280" fetchpriority="high"
+               alt="The page tapebox share made from a one-minute call: the title, a waveform with a play button, a chip per speaker, a search box and the transcript with the time and the speaker of each line">
+        </picture>
+        <a class="load" href="demo/"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Load the demo here</span></a>
+      </div>
+    </div>
+    <figcaption>A real page, {{demo_kb}} KB, made by <code>tapebox share</code>. Click a line and hear that moment.
+    <a href="#demo">Where the voices come from</a>.</figcaption>
+  </figure>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <p class="eyebrow">From the call to the recap</p>
+    <h2>Record, transcribe, send one file</h2>
+    <p class="intro">The recording, the transcription and the page are all made on your machine. The people you
+    send the page to need a browser and nothing else: no app, no account, no link that expires.</p>
+    <ol class="steps">
+      <li class="card rise"><h3>Record</h3>
+        <p>Your microphone and the call, each on its own fader. The call is taken from the app itself (a browser
+        on Google Meet, Discord, anything with a mic open), so your music stays out of it.</p>
+        <pre><code>tapebox start
+tapebox stop</code></pre></li>
+      <li class="card rise"><h3>Transcribe</h3>
+        <p>Whisper runs locally through whisper.cpp and no audio leaves the computer. Voices are told apart, and a
+        voice you named once is recognised in later recordings.</p>
+        <pre><code>tapebox transcribe REC</code></pre></li>
+      <li class="card rise"><h3>Share</h3>
+        <p>One HTML file of about 17 MB per hour, with the audio inside. It plays offline, on phones too, and
+        goes through mail, a chat or a USB stick.</p>
+        <pre><code>tapebox share REC</code></pre></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="demo">
+  <div class="wrap">
+    <p class="eyebrow">The demo</p>
+    <h2>The page at /demo/ is the program's own output</h2>
+    <p class="intro">tapebox made <a href="demo/">the demo</a> itself. Two readers take turns for a
+    minute, one at a fake microphone and one in a fake call app; tapebox recorded them, transcribed them with its
+    default model and <code>tapebox share</code> wrote the page, which is published byte for byte. Nobody corrected
+    the transcript, so its mistakes are tapebox's. In the page you can search (<kbd>/</kbd>), show one
+    speaker's lines, and jump with the waveform or the arrow keys.</p>
+    {{strip}}
+    <p class="after">The voices are public-domain readings from LibriVox's
+    <a href="https://archive.org/details/spc170_1708_librivox">Short Poetry Collection 170</a> (Public Domain Mark 1.0):
+    "Annabel Lee" by Edgar Allan Poe (1849) and "Amaryllis" by Edwin Arlington Robinson (1916), each read by a
+    LibriVox volunteer. A script in the repository,
+    <a href="{{repo}}/blob/main/site/demo/record.sh"><code>site/demo/record.sh</code></a>, makes the recording again.</p>
+  </div>
+</section>
+
+<section class="band" id="recorder">
+  <div class="wrap">
+    <p class="eyebrow">The recorder</p>
+    <h2>A terminal UI and a window, on the same engine</h2>
+    <p class="intro">Use either, or both at once, or plain commands bound to a key. They all talk to one small
+    engine that starts when it is needed and quits a few seconds after.</p>
+    <div class="card viewer rise">
+      <input type="radio" name="clip" id="clip-tui" checked><label for="clip-tui">Terminal UI</label>
+      <input type="radio" name="clip" id="clip-gui"><label for="clip-gui">Window</label>
+      <input type="radio" name="clip" id="clip-live"><label for="clip-live">Live transcription</label>
+      <figure class="screen">
+        <video data-loop controls muted loop playsinline preload="none" width="1280" height="800" poster="media/tui.webp"
+          aria-label="The terminal UI recording a call: the cassette logo turns, the mix scrolls and the level meters of the microphone and the call move">
+          <source src="media/tui.webm" type="video/webm"><source src="media/tui.mp4" type="video/mp4"></video>
+        <figcaption><b>tapebox ui</b> in a terminal: a mixer, the recordings, playback and the transcript. Keys or mouse.</figcaption>
+      </figure>
+      <figure class="screen">
+        <video data-loop controls muted loop playsinline preload="none" width="1280" height="832" poster="media/gui.webp"
+          aria-label="The GTK window recording a call and being resized: its panels rearrange to fit the width">
+          <source src="media/gui.webm" type="video/webm"><source src="media/gui.mp4" type="video/mp4"></video>
+        <figcaption><b>tapebox gui</b>, the GTK 4 window: the same recorder, at whatever size you give it.</figcaption>
+      </figure>
+      <figure class="screen">
+        <video data-loop controls muted loop playsinline preload="none" width="1280" height="1024" poster="media/live.webp"
+          aria-label="Live transcription in the window: lines marked live appear during a two-person call, then the final transcript replaces them with Me and Call as speakers">
+          <source src="media/live.webm" type="video/webm"><source src="media/live.mp4" type="video/mp4"></video>
+        <figcaption><b>Live transcription</b>: text shows up 10 to 20 seconds after it is said, then a full pass
+        replaces it when you stop. This clip is sped up 2.5 times and uses the smallest model on a CPU.</figcaption>
+      </figure>
+    <p class="after">The speech in these clips is the same LibriVox readings. The recording called "Release sync"
+    in the lists is a made-up demo meeting in synthetic voices.</p>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <p class="eyebrow">What it does</p>
+    <h2>What the recorder does</h2>
+    <ul class="grid">
+      <li class="card rise"><h3>Three faders</h3><p>Your mic, the call, and everything else. "Everything else"
+        (music, games) is muted by default, and muted means not recorded at all.</p></li>
+      <li class="card rise"><h3>The call, found for you</h3><p>By default the call is any app that is using a
+        microphone right now. You can also pin an app so it always counts.</p></li>
+      <li class="card rise"><h3>One file, or one per channel</h3><p>FLAC, WAV, Opus or MP3 through a limiter so it
+        does not clip. With one file per channel, the transcript knows for certain which lines are yours.</p></li>
+      <li class="card rise"><h3>Speaker labels</h3><p>Several people on the same call track are separated by
+        voice. Name a voice once and it is recognised next time, from a voiceprint that holds numbers and no audio.</p></li>
+      <li class="card rise"><h3>More than a page</h3><p>Besides the HTML page, <code>tapebox share</code> writes
+        SRT and VTT subtitles, and with ffmpeg an MP4 with the subtitles burned in. <code>--from</code> and
+        <code>--to</code> send only a part.</p></li>
+      <li class="card rise"><h3>Made to be bound to a key</h3><p><code>tapebox toggle --notify</code> starts and
+        stops from anywhere. There is a waybar module, and a socket that answers in JSON.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <p class="eyebrow">Install</p>
+    <h2>One block per system</h2>
+    <p class="intro">The apt and pacman repositories are my own and signed with my key; they are not your
+    distribution's. <a href="install/">The install page</a> shows how to check the key first and what
+    <code>signed-by</code> limits.</p>
+    <div class="tabs">
+      <div class="card rise"><h3>Ubuntu 24.04+ and Debian 13</h3><p>Transcription on the CPU.</p>
+<pre><code>sudo apt install curl gpg
+sudo curl -fsSL -o /etc/apt/keyrings/comus3.gpg https://raw.githubusercontent.com/comus3/apt-repo/main/comus3.gpg
+gpg --show-keys /etc/apt/keyrings/comus3.gpg      # should show 4BDE3930551EC3D27840CE0A7702B773B70EA306
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/comus3.gpg] https://raw.githubusercontent.com/comus3/apt-repo/main ./" | sudo tee /etc/apt/sources.list.d/tapebox.list
+sudo apt update
+sudo apt install tapebox
+tapebox-models</code></pre></div>
+      <div class="card rise"><h3>Arch</h3><p>Transcription on the CPU or the GPU.</p>
+<pre><code>curl -fsSLO https://raw.githubusercontent.com/comus3/arch-repo/main/comus3.gpg
+gpg --show-keys comus3.gpg      # should show 4BDE3930551EC3D27840CE0A7702B773B70EA306
+sudo pacman-key --add comus3.gpg
+sudo pacman-key --lsign-key 4BDE3930551EC3D27840CE0A7702B773B70EA306
+printf '[comus3]\nServer = https://raw.githubusercontent.com/comus3/arch-repo/main/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy tapebox
+tapebox-models</code></pre></div>
+      <div class="card rise"><h3>From source</h3><p>Fedora, or any of the others.</p>
+<pre><code>git clone https://github.com/comus3/tapebox
+cd tapebox
+make
+sudo make install PREFIX=/usr/local</code></pre>
+      <p>The transcriber is built when whisper.cpp 1.9.2 or newer is installed;
+      <a href="install/#source">see what to install first</a>.</p></div>
+    </div>
+    <p class="after"><code>tapebox-models</code> downloads the speech models once, 1.7 GB. It is the only part of
+    tapebox that uses the network, and the recorder works without it.</p>
+  </div>
+</section>
+
+<section class="band" id="limits">
+  <div class="wrap">
+    <div class="card limits rise">
+      <div><p class="eyebrow">Before you install</p><h2>What it does not do, and what is not tested</h2></div>
+      <ul>
+        <li>Linux with PipeWire only. Nothing else is supported.</li>
+        <li>The packages are for x86_64, and the <code>.deb</code> needs a CPU with AVX2 (roughly 2013 or later).</li>
+        <li>In the <code>.deb</code>, transcription runs on the CPU only. GPU transcription is on Arch, through
+          <code>ggml-vulkan</code> or <code>ggml-cuda</code>.</li>
+        <li>I run it on Arch. On Ubuntu and Debian it is tested in CI containers with fake microphones and fake
+          calls, not on real hardware.</li>
+        <li>Speaker labels go wrong mostly where people talk over each other.</li>
+        <li>No editing and no video recording. And recording people usually needs their consent; that part is on you.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="guides">
+  <div class="wrap">
+    <p class="eyebrow">Guides</p>
+    <h2>Step by step</h2>
+    <div class="next">
+      <a class="card rise" href="record-google-meet-linux/"><b>Record a Google Meet call on Linux, with a transcript</b>
+        <span>The browser's call audio and your mic, then who said what.</span></a>
+      <a class="card rise" href="record-discord-call-linux/"><b>Record a Discord call on Linux</b>
+        <span>Both sides of the call, started and stopped with one key.</span></a>
+      <a class="card rise" href="transcribe-meeting-offline-linux/"><b>Transcribe a meeting without a cloud service</b>
+        <span>Whisper on your own machine, on a recording or any audio file.</span></a>
+    </div>
+    <p class="after">Everything else is in <a href="manual/">the manual</a>, <a href="changelog/">the changelog</a>
+    and <a href="{{repo}}">the source</a>. <a href="about/">About</a> says who makes tapebox and how it is tested.</p>
+  </div>
+</section>

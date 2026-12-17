@@ -1,0 +1,60 @@
+path: about/
+nav: about
+priority: 0.5
+title: About tapebox: who makes it, the licence, how it is tested
+description: tapebox is a free meeting recorder and transcriber for Linux by Côme Plantin-Carrenard, under GPL-3.0-or-later. How it is tested and what its limits are.
+
+<article class="prose">
+<h1>About tapebox</h1>
+<p class="lead">tapebox is made by one person, Côme Plantin-Carrenard. I am its author and its only maintainer.</p>
+
+<p>I wanted to record my meetings on Linux without sending the audio to some cloud, and nothing did mic, call,
+transcript and "send it to the team" in one go. So the recording, the transcription and the page all happen on
+your machine. The first version is from 7 December 2026; the current one is {{version}}
+(<a href="../changelog/">changelog</a>).</p>
+
+<p>Tapebox was written with a lot of help from Claude Code. I designed it, test it on my own calls and maintain it.</p>
+
+<p>This is my personal tool that I'm sharing as is. Pull requests are welcome, and I make no support promises.
+Bugs and ideas go to <a href="{{repo}}/issues">the issue tracker</a>.</p>
+
+<h2>Licence</h2>
+<p>Copyright (C) 2026 Côme Plantin-Carrenard. tapebox is free software under the GNU General Public License,
+version 3 or any later version (<a href="{{repo}}/blob/main/LICENSE">GPL-3.0-or-later</a>). It comes with no
+warranty.</p>
+<p>The speech models are not part of tapebox and have their own licences: Whisper and Silero VAD are MIT,
+the WeSpeaker speaker model is CC-BY-4.0. <code>tapebox-models</code> downloads them from their publishers.</p>
+<p>The voices in the demo and in the clips are public-domain LibriVox readings (Short Poetry Collection 170,
+Public Domain Mark 1.0), plus a made-up demo meeting spoken by synthetic voices in the clips of the recorder.</p>
+
+<h2>How it is tested</h2>
+<ul>
+  <li><code>make check</code> builds strict C17 with every warning as an error and <code>-fanalyzer</code>, and
+  runs the unit tests under ASan and UBSan.</li>
+  <li>The end-to-end tests start a private PipeWire with fake microphones and fake apps playing known tones,
+  and check every recording tone by tone. They never touch the real audio of the machine.</li>
+  <li>The transcription tests use real speech (the LibriVox readings) with Whisper's smallest model.</li>
+  <li>Every push is built and tested in CI on Arch, Debian 13, Ubuntu 24.04, Ubuntu 26.04 and Fedora, and the
+  Debian packaging is built and checked with lintian there too.</li>
+  <li>The longest real test so far is a 57 minute Google Meet with 4 people.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>Linux with PipeWire only.</li>
+  <li>The packages are for x86_64. The <code>.deb</code> needs a CPU with AVX2.</li>
+  <li>In the <code>.deb</code>, transcription runs on the CPU only.</li>
+  <li>I run tapebox on Arch. On Ubuntu and Debian it is tested in CI containers on fake microphones and fake
+  calls, and on real hardware only on Arch. If something is off with your setup, open an issue.</li>
+  <li>Overlapping speech is where speaker labels go wrong.</li>
+  <li>It does not edit audio and does not record video.</li>
+</ul>
+
+<h2>This site</h2>
+<p>Static files built from the repository's <code>site/</code> directory and served by GitHub Pages. It sets no
+cookies, runs no analytics and loads nothing from another host. GitHub, as the host, sees the requests like
+any web server does. <a href="../demo/">The demo</a> is the unmodified output of <code>tapebox share</code>.</p>
+
+<p class="more"><a href="../install/">Install tapebox</a> · <a href="../guides/">Guides</a> ·
+<a href="{{repo}}">Source</a></p>
+</article>

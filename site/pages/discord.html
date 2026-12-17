@@ -1,0 +1,77 @@
+path: record-discord-call-linux/
+nav: guides
+priority: 0.8
+title: How to record a Discord call on Linux
+description: Record a Discord voice call on Linux with tapebox: both sides of the call through PipeWire, one key to start and stop, a local transcript and a file small enough to post.
+
+<article class="prose">
+<p class="crumb"><a href="../guides/">Guides</a></p>
+<h1>How to record a Discord call on Linux</h1>
+<p class="lead">tapebox records a Discord voice call on Linux from both sides: your microphone, and the voices
+of the others taken from Discord itself through PipeWire. Music or a game playing at the same time stays out
+of the recording unless you want it in.</p>
+
+<div class="note"><p><b>Ask first.</b> Recording people usually needs their consent, and nothing in Discord
+tells the others that you are recording.</p></div>
+
+<h2>What you need</h2>
+<ul>
+  <li>Linux with PipeWire, and <a href="../install/">tapebox installed</a>.</li>
+  <li>For a transcript, the speech models: run <code>tapebox-models</code> once (1.7 GB).</li>
+</ul>
+
+<h2>Steps</h2>
+<ol class="do">
+<li><h3>Join the voice channel or the call</h3>
+<p>While you are in a call, Discord has your microphone open. That is how tapebox finds it: by default "the
+call" is every app that is using a microphone right now.</p></li>
+
+<li><h3>Check that Discord is on the Call line</h3>
+<pre><code>tapebox status</code></pre>
+<p>The Call line names the apps that are plugged in as the call. If Discord is missing while you are in a
+call, pin it so that it always counts: open <code>tapebox ui</code>, press <kbd>a</kbd> and pick it from
+the list.</p></li>
+
+<li><h3>Record</h3>
+<pre><code>tapebox start
+tapebox stop</code></pre>
+<p><code>tapebox stop</code> prints the file name. Recordings go to <code>~/Music/Tapebox</code>, as FLAC unless
+you chose another format with <code>tapebox set format opus</code> (or <code>wav</code>, <code>mp3</code>).</p></li>
+
+<li><h3>Or put it on a key</h3>
+<p>In a game or a full-screen call a key is handier than a terminal. Bind this:</p>
+<pre><code>tapebox toggle --notify</code></pre>
+<p>Hyprland: <code>bind = SUPER ALT, A, exec, tapebox toggle --notify</code>.
+Sway: <code>bindsym Mod4+Mod1+a exec tapebox toggle --notify</code>. The repository has a labwc example in
+<code>examples/</code>. The key starts a recording, and the same key stops it; a notification tells you which.</p></li>
+
+<li><h3>Transcribe and share, if you want</h3>
+<pre><code>tapebox transcribe REC
+tapebox share REC</code></pre>
+<p><code>REC</code> is the file <code>tapebox stop</code> printed. The page it makes plays in any browser;
+<a href="../demo/">the demo</a> shows one.</p></li>
+</ol>
+
+<h2>Posting the recording back into Discord</h2>
+<p>With ffmpeg installed, <code>tapebox share</code> also makes an MP4 with the subtitles burned in, for chats
+that do not play audio files. Discord's free upload limit is 10 MB, which is about 20 minutes, so cut long calls:</p>
+<pre><code>tapebox share REC --video --from 12:30 --to 18:00</code></pre>
+<p>In my container runs the MP4 was made on Debian 13. On Ubuntu 24.04 that step currently fails with an
+ffmpeg error, and the page and the subtitles are still made.</p>
+
+<h2>Game sound and music</h2>
+<p>Everything that is not your microphone and not the call lands on a third fader, "Other sounds", muted by
+default. To record the game as well:</p>
+<pre><code>tapebox set other.mute off</code></pre>
+<p>Each of the three has its own volume (<code>mic.volume</code>, <code>call.volume</code>,
+<code>other.volume</code>, from -60 to 12 dB), and all of it can be changed while recording. A Bluetooth
+headset switches to headset mode while tapebox records and back afterwards.</p>
+
+<p class="tested"><b>How this page was checked.</b> The record, status, transcribe and share commands were run
+as written in fresh Ubuntu 24.04 and Debian 13 containers, with a fake microphone and a fake call app. Discord
+itself was not installed there: that Discord is picked up as the call comes from my own use on Arch.</p>
+
+<p class="more">Related: <a href="../record-google-meet-linux/">record a Google Meet call, with a transcript</a>,
+<a href="../transcribe-meeting-offline-linux/">transcribe a meeting without a cloud service</a>,
+<a href="../manual/tapebox/">all commands and settings</a>.</p>
+</article>
