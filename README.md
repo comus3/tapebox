@@ -74,7 +74,7 @@ RTX 5060 Ti, all 4 voices were split right, and everyone got the recap as one 16
 | Arch | pacman, my signed repo | yes, CPU or GPU |
 | Ubuntu 24.04 and newer | apt, my signed repo | yes, CPU only |
 | Debian 13 | apt, my signed repo | yes, CPU only |
-| Fedora | from source | build whisper.cpp first |
+| Fedora | from source | build whisper.cpp first (Rawhide has it) |
 
 It needs PipeWire (most desktops already run it) and the packages are for x86_64. The `.deb` needs a CPU with
 AVX2, so roughly 2013 or later. Every push is built and tested on Arch, Debian 13, Ubuntu 24.04, Ubuntu 26.04 and
@@ -157,7 +157,9 @@ sudo dnf install gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel
 ```
 
 That gets you everything except the transcription: none of them package a recent enough whisper.cpp (the
-`.deb` above has it built in). To have it too, build whisper.cpp first, then run tapebox's `make` again:
+`.deb` above has it built in). Fedora Rawhide does, so there `sudo dnf install whisper-cpp-devel libsamplerate-devel`
+before `make` should be enough. I haven't tried it on a real Rawhide yet, tell me in
+[#7](https://github.com/comus3/tapebox/issues/7) if you do. Everywhere else, build whisper.cpp first, then run tapebox's `make` again:
 
 ```
 sudo apt install git cmake libsamplerate0-dev      # Fedora: git cmake gcc-c++ libsamplerate-devel

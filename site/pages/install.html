@@ -20,7 +20,7 @@ Arch, and from source anywhere else that runs PipeWire.</p>
 <tr><td>Ubuntu 24.04 and newer</td><td>apt, my signed repo</td><td>yes, CPU only</td></tr>
 <tr><td>Debian 13</td><td>apt, my signed repo</td><td>yes, CPU only</td></tr>
 <tr><td>Arch</td><td>pacman, my signed repo</td><td>yes, CPU or GPU</td></tr>
-<tr><td>Fedora</td><td>from source</td><td>build whisper.cpp first</td></tr>
+<tr><td>Fedora</td><td>from source</td><td>build whisper.cpp first (Rawhide has it)</td></tr>
 </tbody></table></div>
 
 <div class="note"><p><b>These are third-party repositories.</b> The apt and pacman repos are mine, hosted on
@@ -82,7 +82,8 @@ sudo apt install build-essential pkg-config libpipewire-0.3-dev libsndfile1-dev
 sudo dnf install gcc make pkgconf-pkg-config pipewire-devel libsndfile-devel</code></pre>
 <p>That gets you everything except the transcription, which needs whisper.cpp 1.9.2 or newer, libsamplerate
 and, for telling voices apart inside one track, onnxruntime. None of those systems packages a recent enough
-whisper.cpp, so build it first and run tapebox's <code>make</code> again:</p>
+whisper.cpp, except Fedora Rawhide (<code>whisper-cpp-devel</code> and <code>libsamplerate-devel</code>, not tried on a
+real one yet). Everywhere else, build it first and run tapebox's <code>make</code> again:</p>
 <pre><code>sudo apt install git cmake libsamplerate0-dev      # Fedora: git cmake gcc-c++ libsamplerate-devel
 git clone --depth 1 -b v1.9.6 https://github.com/ggml-org/whisper.cpp
 cmake -S whisper.cpp -B whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.3 (2026-12-30)
+
+For people building on Fedora. Nothing changes in the Arch and Debian/Ubuntu packages.
 
 - `make` finds whisper.cpp when its package has no `whisper.pc`, as on Fedora, so the transcription gets built there
   too (with 1.9.2 or newer: Rawhide has it, Fedora 45 doesn't) (#7).

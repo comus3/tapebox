@@ -27,7 +27,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>Recording a call in the window</caption>
-      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/comus3/tapebox/v1.0.2/docs/gui.png</image>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/comus3/tapebox/v1.0.3/docs/gui.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://comus3.github.io/tapebox/</url>
@@ -44,6 +44,12 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.3" date="2026-12-30">
+      <description>
+        <p>The build finds whisper.cpp on Fedora Rawhide, so the transcription gets built there too.</p>
+      </description>
+      <url type="details">https://github.com/comus3/tapebox/releases/tag/v1.0.3</url>
+    </release>
     <release version="1.0.2" date="2026-12-16">
       <description>
         <p>Packaging release: manual pages, AppStream data and a build that follows the distribution's compiler flags.</p>
