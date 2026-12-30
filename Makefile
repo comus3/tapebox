@@ -42,13 +42,21 @@ PKGS := libpipewire-0.3 sndfile
 # The transcriber (tapebox-scribe: `tapebox transcribe`) is a program of its own, so that the recorder
 # stays small: built when whisper.cpp (1.9.2 or newer) and libsamplerate are installed, and with the speaker model
 # (the voices inside one file told apart) when onnxruntime is too. SCRIBE= / VOICE= turn them off.
-SCRIBE ?= $(shell $(PKG_CONFIG) --exists 'whisper >= 1.9.2' samplerate && echo yes)
+# Fedora's whisper.cpp comes without whisper.pc: when pkg-config has never heard of whisper, a test link decides.
+# The function it calls is one we use, and it is new in 1.9.2.
+WHISPER_PLAIN_LIBS := -lwhisper -lggml -lggml-base
+WHISPER_PLAIN = $(shell $(PKG_CONFIG) --exists whisper || \
+    { echo 'int main(void) { return whisper_full_n_vad_segments(0); }' | \
+      $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -include whisper.h -x c - $(WHISPER_PLAIN_LIBS) -o /dev/null 2>/dev/null && echo yes; })
+SCRIBE ?= $(shell $(PKG_CONFIG) --exists samplerate && \
+    { $(PKG_CONFIG) --exists 'whisper >= 1.9.2' || test -n "$(WHISPER_PLAIN)"; } && echo yes)
 VOICE ?= $(if $(SCRIBE),$(shell $(PKG_CONFIG) --exists libonnxruntime && echo yes))
-SCRIBE_PKGS := $(if $(SCRIBE),whisper samplerate sndfile $(if $(VOICE),libonnxruntime))
+WHISPER_PC := $(if $(SCRIBE),$(shell $(PKG_CONFIG) --exists whisper && echo whisper))
+SCRIBE_PKGS := $(if $(SCRIBE),$(WHISPER_PC) samplerate sndfile $(if $(VOICE),libonnxruntime))
 # the libraries' headers are theirs to fix: system headers, so every strict warning stays on our own code
 PKG_CFLAGS := $(patsubst -I%,-isystem %,$(shell $(PKG_CONFIG) --cflags $(PKGS) $(SCRIBE_PKGS)))
 PKG_LIBS := $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm -lpthread
-SCRIBE_LIBS := $(if $(SCRIBE),$(shell $(PKG_CONFIG) --libs $(SCRIBE_PKGS)) -lm -lpthread)
+SCRIBE_LIBS := $(if $(SCRIBE),$(shell $(PKG_CONFIG) --libs $(SCRIBE_PKGS)) $(if $(WHISPER_PC),,$(WHISPER_PLAIN_LIBS)) -lm -lpthread)
 TB_CFLAGS := $(STRICT_CFLAGS) -I$(HERE)src -I$(HERE)tests $(PKG_CFLAGS) $(if $(VOICE),-DTB_HAVE_VOICE) -DTAPEBOX_VERSION='"$(VERSION)"'
 # what every compile and every link ends with: the flags from outside, after ours
 ENV_CFLAGS = $(CPPFLAGS) $(CFLAGS)
@@ -84,7 +92,7 @@ SCRIBE_HELPERS := $(if $(SCRIBE),splice)
 
 .PHONY: all check check-gui check-live install install-flat clean
 all: $(PROGRAMS:%=$(BUILD)/%)
-	@$(if $(SCRIBE),true,echo "tapebox: built without transcription (it needs whisper.cpp 1.9.2 or newer and libsamplerate, seen by pkg-config)")
+	@$(if $(SCRIBE),true,echo "tapebox: built without transcription (it needs whisper.cpp 1.9.2 or newer and libsamplerate)")
 
 $(BUILD) $(T):
 	mkdir -p $@

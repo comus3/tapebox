@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `make` finds whisper.cpp when its package has no `whisper.pc`, as on Fedora, so the transcription gets built there
+  too (with 1.9.2 or newer: Rawhide has it, Fedora 45 doesn't) (#7).
+
 ## 1.0.2 (2026-12-16)
 
 A packaging release, to get tapebox ready for Debian. Recording, transcribing and sharing work as before.
